@@ -68,6 +68,12 @@ export async function GET(req: NextRequest) {
     });
 
     filtered.sort((a, b) => {
+      if (sortBy === "recent") {
+        return new Date(b.founder.createdAt).getTime() - new Date(a.founder.createdAt).getTime();
+      }
+      if (sortBy === "stage") {
+        return (a.founder.startup.stage || "ZZZ").localeCompare(b.founder.startup.stage || "ZZZ") || b.totalScore - a.totalScore;
+      }
       if (sortBy === "industry") {
         return a.founder.startup.industry.localeCompare(b.founder.startup.industry) || b.totalScore - a.totalScore;
       }
@@ -108,6 +114,7 @@ export async function GET(req: NextRequest) {
           oneLiner: m.founder.startup.oneLiner,
           description: m.founder.startup.description,
           industry: m.founder.startup.industry,
+          tags: safeJsonParse<string[]>(m.founder.startup.tags, []),
           website: m.founder.startup.website,
           headquarters: m.founder.startup.headquarters,
           stage: m.founder.startup.stage,
@@ -130,9 +137,11 @@ export async function GET(req: NextRequest) {
           locationStageScore: m.locationStageScore,
           primaryConnection: m.primaryConnection,
           reasons: safeJsonParse<string[]>(m.reasons, []),
+          overlapFacts: safeJsonParse(m.overlapFacts, {}),
           dismissed: m.dismissed,
         },
         saved: m.founder.savedBy.length > 0,
+        savedNote: m.founder.savedBy[0]?.note ?? null,
         draftId: m.founder.drafts[0]?.id ?? null,
         outreachStatus: m.founder.outreaches[0]?.status ?? null,
       })),

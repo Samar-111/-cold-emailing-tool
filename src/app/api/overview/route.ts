@@ -20,6 +20,8 @@ export async function GET() {
       industryGroups,
       publicEmailsCount,
       verifiedEmailsCount,
+      recentlySavedRows,
+      recentDrafts,
     ] = await Promise.all([
       prisma.startup.count(),
       prisma.founder.count(),
@@ -62,6 +64,29 @@ export async function GET() {
       }),
       prisma.founderEmail.count({
         where: { status: "Verified" },
+      }),
+      prisma.savedFounder.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        include: {
+          founder: {
+            include: {
+              startup: true,
+              matches: { where: { userId: user.id } },
+            },
+          },
+        },
+      }),
+      prisma.emailDraft.findMany({
+        where: { userId: user.id },
+        orderBy: { updatedAt: "desc" },
+        take: 5,
+        include: {
+          founder: {
+            include: { startup: true },
+          },
+        },
       }),
     ]);
 
@@ -145,6 +170,36 @@ export async function GET() {
         headquarters: f.startup.headquarters,
         totalScore: f.matches[0]?.totalScore ?? 0,
       })),
+      recentlySaved: recentlySavedRows.map((sv) => ({
+        id: sv.founder.id,
+        name: sv.founder.name,
+        designation: sv.founder.designation,
+        companyName: sv.founder.startup.name,
+        industry: sv.founder.startup.industry,
+        headquarters: sv.founder.startup.headquarters,
+        totalScore: sv.founder.matches[0]?.totalScore ?? 0,
+        savedAt: sv.createdAt,
+      })),
+      recentActivity: [
+        ...recentDrafts.map((d) => ({
+          id: `draft-${d.id}`,
+          type: "draft" as const,
+          title: `${d.status} email for ${d.founder.name}`,
+          subtitle: `${d.founder.startup.name} · ${d.subject}`,
+          founderId: d.founderId,
+          timestamp: d.updatedAt,
+        })),
+        ...outreaches.slice(0, 4).map((o) => ({
+          id: `outreach-${o.id}`,
+          type: "outreach" as const,
+          title: `Outreach status: ${o.status}`,
+          subtitle: `${o.founder.name} · ${o.founder.startup.name}`,
+          founderId: o.founderId,
+          timestamp: o.updatedAt,
+        })),
+      ]
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 6),
       upcomingFollowUps,
     });
   } catch (error) {

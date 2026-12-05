@@ -11,8 +11,12 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
+  LayoutGrid,
+  Table2,
+  MapPin,
 } from "lucide-react";
 import { EmailStatusBadge } from "@/components/Badges";
+import { StartupMonogram } from "@/components/ui";
 
 interface StartupRow {
   id: string;
@@ -45,12 +49,12 @@ export default function StartupDatabasePage() {
   const [search, setSearch] = useState("");
   const [industry, setIndustry] = useState("All");
   const [verification, setVerification] = useState("All");
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
 
-  // Add startup modal
   const [addOpen, setAddOpen] = useState(false);
   const [addForm, setAddForm] = useState({
     name: "",
@@ -70,7 +74,6 @@ export default function StartupDatabasePage() {
     emailStatus: "Unknown",
   });
 
-  // Import CSV modal
   const [importOpen, setImportOpen] = useState(false);
   const [csvText, setCsvText] = useState("");
 
@@ -136,42 +139,60 @@ export default function StartupDatabasePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Startup Database Explorer
+          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+            Startup directory
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            {items.length} verified Indian startups with public directory sources, data
-            completeness scores, and CSV import/export.
+          <p className="mt-1.5 text-sm text-zinc-600">
+            {items.length} Indian startups curated with source URLs, completeness scores, and
+            transparent email verification labels.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-stone-200 bg-white p-0.5">
+            <button
+              onClick={() => setViewMode("table")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                viewMode === "table" ? "bg-stone-100 text-zinc-900" : "text-zinc-500"
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" /> Table
+            </button>
+            <button
+              onClick={() => setViewMode("cards")}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                viewMode === "cards" ? "bg-stone-100 text-zinc-900" : "text-zinc-500"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Cards
+            </button>
+          </div>
           <a
             href="/api/startups/export"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
           >
             <Download className="h-3.5 w-3.5" /> Export CSV
           </a>
           <button
             onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
           >
             <Upload className="h-3.5 w-3.5" /> Import CSV
           </button>
           <button
             onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
           >
-            <Plus className="h-3.5 w-3.5" /> Add Startup
+            <Plus className="h-3.5 w-3.5" /> Add startup
           </button>
         </div>
       </div>
 
       {feedback && (
         <div
-          className={`flex items-center gap-2 rounded-xl border p-3.5 text-xs ${
+          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium ${
             feedback.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
               : "border-rose-200 bg-rose-50 text-rose-800"
@@ -186,21 +207,21 @@ export default function StartupDatabasePage() {
         </div>
       )}
 
-      {/* Search & Filter */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:flex-row">
+      {/* Filters */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search startup, founder, or city..."
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
           />
         </div>
         <select
           value={industry}
           onChange={(e) => setIndustry(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+          className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
         >
           <option value="All">Industry: All</option>
           {industries.map((ind) => (
@@ -212,7 +233,7 @@ export default function StartupDatabasePage() {
         <select
           value={verification}
           onChange={(e) => setVerification(e.target.value)}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700"
+          className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
         >
           <option value="All">Email Verification: All</option>
           <option value="Publicly listed">Publicly listed</option>
@@ -221,56 +242,110 @@ export default function StartupDatabasePage() {
         </select>
       </div>
 
-      {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-4 py-3">Startup</th>
-                <th className="px-4 py-3">Industry & HQ</th>
-                <th className="px-4 py-3">Founders & Email Status</th>
-                <th className="px-4 py-3">Completeness</th>
-                <th className="px-4 py-3">Sources</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
+      {/* Table or Card View */}
+      {loading ? (
+        <div className="h-72 animate-pulse rounded-2xl bg-stone-200/60" />
+      ) : viewMode === "cards" ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {items.map((s) => (
+            <div
+              key={s.id}
+              className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs transition-all hover:border-stone-300 hover:shadow-sm"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <StartupMonogram name={s.name} size="md" />
+                    <div>
+                      <div className="text-sm font-semibold text-zinc-900">{s.name}</div>
+                      <div className="text-[11px] text-zinc-500">{s.industry}</div>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] text-zinc-500">{s.completeness}%</span>
+                </div>
+                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-600">
+                  {s.oneLiner || s.description}
+                </p>
+                <div className="mt-2.5 flex items-center gap-1 text-[11px] text-zinc-500">
+                  <MapPin className="h-3 w-3" /> {s.headquarters}
+                </div>
+                <div className="mt-3 space-y-1.5 border-t border-stone-100 pt-3">
+                  {s.founders.map((f) => (
+                    <div key={f.id} className="flex items-center justify-between gap-2 text-xs">
+                      <Link
+                        href={`/founders/${f.id}`}
+                        className="truncate font-medium text-zinc-800 hover:text-indigo-700"
+                      >
+                        {f.name}
+                      </Link>
+                      <EmailStatusBadge status={f.emailStatus} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-xs">
+                <a
+                  href={s.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-indigo-700 hover:underline"
+                >
+                  Source <ExternalLink className="h-3 w-3" />
+                </a>
+                {s.website && (
+                  <a
+                    href={s.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-zinc-600 hover:underline"
+                  >
+                    Website <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-stone-200 bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    Loading startups...
-                  </td>
+                  <th className="px-5 py-3.5">Company</th>
+                  <th className="px-5 py-3.5">Industry & HQ</th>
+                  <th className="px-5 py-3.5">Founders & Verification</th>
+                  <th className="px-5 py-3.5">Completeness</th>
+                  <th className="px-5 py-3.5">Sources</th>
                 </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                    No startups found for the current filters.
-                  </td>
-                </tr>
-              ) : (
-                items.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3.5 align-top max-w-xs">
-                      <div className="font-semibold text-slate-900 text-sm">{s.name}</div>
-                      <p className="mt-0.5 line-clamp-2 text-slate-600">
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {items.map((s) => (
+                  <tr key={s.id} className="hover:bg-[#FAF9F7]/70">
+                    <td className="px-5 py-4 align-top max-w-xs">
+                      <div className="flex items-center gap-2.5">
+                        <StartupMonogram name={s.name} size="sm" />
+                        <span className="text-sm font-semibold text-zinc-900">{s.name}</span>
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-zinc-600">
                         {s.oneLiner || s.description}
                       </p>
                     </td>
-                    <td className="px-4 py-3.5 align-top">
-                      <span className="inline-block rounded bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
+                    <td className="px-5 py-4 align-top">
+                      <span className="inline-block rounded-full border border-stone-200 bg-[#FAF9F7] px-2.5 py-0.5 font-medium text-zinc-700">
                         {s.industry}
                       </span>
-                      <div className="mt-1 text-slate-600">{s.headquarters}</div>
+                      <div className="mt-1.5 text-zinc-600">{s.headquarters}</div>
                       {s.foundedYear && (
-                        <div className="text-[11px] text-slate-400">Est. {s.foundedYear}</div>
+                        <div className="text-[11px] text-zinc-400">Est. {s.foundedYear}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 align-top space-y-1.5">
+                    <td className="px-5 py-4 align-top space-y-1.5">
                       {s.founders.map((f) => (
                         <div key={f.id} className="flex flex-wrap items-center gap-1.5">
                           <Link
                             href={`/founders/${f.id}`}
-                            className="font-medium text-slate-900 hover:text-indigo-600"
+                            className="font-medium text-zinc-900 hover:text-indigo-700"
                           >
                             {f.name}
                           </Link>
@@ -278,23 +353,21 @@ export default function StartupDatabasePage() {
                         </div>
                       ))}
                     </td>
-                    <td className="px-4 py-3.5 align-top w-32">
-                      <div className="flex items-center justify-between text-[11px] text-slate-600">
-                        <span>{s.completeness}%</span>
-                      </div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <td className="px-5 py-4 align-top w-32">
+                      <div className="font-mono text-[11px] text-zinc-600">{s.completeness}%</div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
                         <div
-                          className="h-full rounded-full bg-emerald-500"
+                          className="h-full rounded-full bg-indigo-600"
                           style={{ width: `${s.completeness}%` }}
                         />
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 align-top space-y-1">
+                    <td className="px-5 py-4 align-top space-y-1">
                       <a
                         href={s.sourceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-indigo-600 hover:underline"
+                        className="inline-flex items-center gap-1 text-indigo-700 hover:underline"
                       >
                         Directory <ExternalLink className="h-3 w-3" />
                       </a>
@@ -304,7 +377,7 @@ export default function StartupDatabasePage() {
                             href={s.website}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-slate-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-zinc-600 hover:underline"
                           >
                             Website <ExternalLink className="h-3 w-3" />
                           </a>
@@ -312,22 +385,22 @@ export default function StartupDatabasePage() {
                       )}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Add Startup Modal */}
       {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">
-                Add Verified Startup & Founder
+              <h3 className="text-base font-semibold text-zinc-900">
+                Add verified startup & founder
               </h3>
-              <button onClick={() => setAddOpen(false)} className="text-slate-400">
+              <button onClick={() => setAddOpen(false)} className="text-zinc-400">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -338,27 +411,27 @@ export default function StartupDatabasePage() {
                   placeholder="Company Name *"
                   value={addForm.name}
                   onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
                   required
-                  placeholder="Industry (e.g. AI/ML) *"
+                  placeholder="Industry *"
                   value={addForm.industry}
                   onChange={(e) => setAddForm({ ...addForm, industry: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
                   required
                   placeholder="Headquarters *"
                   value={addForm.headquarters}
                   onChange={(e) => setAddForm({ ...addForm, headquarters: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
                   placeholder="Website (https://...)"
                   value={addForm.website}
                   onChange={(e) => setAddForm({ ...addForm, website: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
               </div>
               <input
@@ -366,65 +439,67 @@ export default function StartupDatabasePage() {
                 placeholder="Source URL *"
                 value={addForm.sourceUrl}
                 onChange={(e) => setAddForm({ ...addForm, sourceUrl: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2"
               />
               <textarea
                 required
                 rows={2}
-                placeholder="Company Description (min 10 chars) *"
+                placeholder="Description (min 10 chars) *"
                 value={addForm.description}
                 onChange={(e) => setAddForm({ ...addForm, description: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2"
               />
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div className="grid grid-cols-2 gap-3 border-t border-stone-100 pt-2">
                 <input
                   required
                   placeholder="Founder Name *"
                   value={addForm.founderName}
                   onChange={(e) => setAddForm({ ...addForm, founderName: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
                   required
-                  placeholder="Founder Designation *"
+                  placeholder="Designation *"
                   value={addForm.founderDesignation}
-                  onChange={(e) => setAddForm({ ...addForm, founderDesignation: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  onChange={(e) =>
+                    setAddForm({ ...addForm, founderDesignation: e.target.value })
+                  }
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
-                  placeholder="Verified LinkedIn URL"
+                  placeholder="LinkedIn URL"
                   value={addForm.founderLinkedin}
                   onChange={(e) => setAddForm({ ...addForm, founderLinkedin: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
                 <input
-                  placeholder="Founder Public Email (optional)"
+                  placeholder="Public Email (optional)"
                   value={addForm.founderEmail}
                   onChange={(e) => setAddForm({ ...addForm, founderEmail: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-3 py-2"
+                  className="rounded-xl border border-stone-200 px-3 py-2"
                 />
               </div>
               <textarea
                 required
                 rows={2}
-                placeholder="Founder Public Background *"
+                placeholder="Founder Background *"
                 value={addForm.founderBackground}
                 onChange={(e) => setAddForm({ ...addForm, founderBackground: e.target.value })}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                className="w-full rounded-xl border border-stone-200 px-3 py-2"
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setAddOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 font-medium text-slate-700"
+                  className="rounded-xl border border-stone-200 px-4 py-2 font-medium text-zinc-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-indigo-600 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-xl bg-zinc-900 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
                 >
-                  Save Record
+                  Save record
                 </button>
               </div>
             </form>
@@ -434,17 +509,16 @@ export default function StartupDatabasePage() {
 
       {/* Import CSV Modal */}
       {importOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-slate-900">Import Startups CSV</h3>
-              <button onClick={() => setImportOpen(false)} className="text-slate-400">
+              <h3 className="text-base font-semibold text-zinc-900">Import startups CSV</h3>
+              <button onClick={() => setImportOpen(false)} className="text-zinc-400">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-zinc-500">
               Required headers: <code>startup_name,industry,headquarters,founder_name</code>.
-              Duplicates are automatically skipped.
             </p>
             <form onSubmit={handleImportCsv} className="mt-3 space-y-3">
               <input
@@ -454,27 +528,27 @@ export default function StartupDatabasePage() {
                   const file = e.target.files?.[0];
                   if (file) setCsvText(await file.text());
                 }}
-                className="block w-full text-xs text-slate-600"
+                className="block w-full text-xs text-zinc-600"
               />
               <textarea
                 rows={6}
                 required
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
-                placeholder="Paste CSV text or select a .csv file above..."
-                className="w-full rounded-lg border border-slate-200 p-2.5 font-mono text-xs"
+                placeholder="Paste CSV text or select a .csv file..."
+                className="w-full rounded-xl border border-stone-200 p-2.5 font-mono text-xs"
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setImportOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700"
+                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-medium text-zinc-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
                 >
                   Import CSV
                 </button>

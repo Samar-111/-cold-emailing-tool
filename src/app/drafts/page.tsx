@@ -3,8 +3,9 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import {
-  Mail,
+  Sparkles,
   RefreshCw,
   Save,
   Copy,
@@ -13,10 +14,11 @@ import {
   ExternalLink,
   Send,
   AlertTriangle,
-  Sparkles,
   Trash2,
+  Mail,
 } from "lucide-react";
-import { EmailStatusBadge, OutreachStatusBadge, ScoreBadge } from "@/components/Badges";
+import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
+import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
 
 interface DraftItem {
   id: string;
@@ -47,6 +49,14 @@ interface DraftItem {
   };
 }
 
+type ComposerTone = "professional" | "friendly" | "direct";
+
+function toComposerTone(raw: string): ComposerTone {
+  if (raw === "friendly" || raw === "curious") return "friendly";
+  if (raw === "direct" || raw === "technical") return "direct";
+  return "professional";
+}
+
 function DraftsWorkspaceInner() {
   const searchParams = useSearchParams();
   const targetFounderId = searchParams.get("founderId");
@@ -55,15 +65,17 @@ function DraftsWorkspaceInner() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
-  const [tone, setTone] = useState<"concise" | "technical" | "curious">("concise");
+  const [tone, setTone] = useState<ComposerTone>("professional");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: "success" | "info" | "error"; text: string } | null>(null);
+  const [toast, setToast] = useState<{ type: "success" | "info" | "error"; text: string } | null>(
+    null
+  );
 
-  // Test send modal
+  // Test send confirmation modal
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [ownEmail, setOwnEmail] = useState("");
   const [confirmOwn, setConfirmOwn] = useState(false);
@@ -90,7 +102,7 @@ function DraftsWorkspaceInner() {
         setSelectedId(pick.id);
         setSubject(pick.subject);
         setBody(pick.body);
-        setTone((pick.tone as "concise" | "technical" | "curious") || "concise");
+        setTone(toComposerTone(pick.tone));
       }
     } finally {
       setLoading(false);
@@ -107,14 +119,14 @@ function DraftsWorkspaceInner() {
     setSelectedId(d.id);
     setSubject(d.subject);
     setBody(d.body);
-    setTone((d.tone as "concise" | "technical" | "curious") || "concise");
-    setFeedback(null);
+    setTone(toComposerTone(d.tone));
+    setToast(null);
   }
 
   async function handleSave(markReviewed = false) {
     if (!selected) return;
     setSaving(true);
-    setFeedback(null);
+    setToast(null);
     try {
       const res = await fetch(`/api/emails/drafts/${selected.id}`, {
         method: "PATCH",
@@ -141,9 +153,11 @@ function DraftsWorkspaceInner() {
               : d
           )
         );
-        setFeedback({
+        setToast({
           type: "success",
-          text: markReviewed ? "Draft marked as Reviewed and synced to Outreach Tracker." : "Draft saved.",
+          text: markReviewed
+            ? "Marked as reviewed and synced to Outreach."
+            : "Draft saved.",
         });
       }
     } finally {
@@ -151,17 +165,18 @@ function DraftsWorkspaceInner() {
     }
   }
 
-  async function handleRegenerate() {
+  async function handleRegenerate(nextTone: ComposerTone = tone) {
     if (!selected) return;
+    setTone(nextTone);
     setRegenerating(true);
-    setFeedback(null);
+    setToast(null);
     try {
       const res = await fetch("/api/emails/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           founderId: selected.founderId,
-          tone,
+          tone: nextTone,
           createDraft: true,
         }),
       });
@@ -179,16 +194,16 @@ function DraftsWorkspaceInner() {
                   highlightedLine: data.draft.highlightedLine,
                   factsUsed: data.draft.factsUsed,
                   generationEngine: data.draft.generationEngine,
-                  tone,
+                  tone: nextTone,
                   reviewed: false,
                   status: "Draft",
                 }
               : d
           )
         );
-        setFeedback({
+        setToast({
           type: "success",
-          text: `Regenerated (${tone} tone) via ${data.generated.generationEngine} engine.`,
+          text: `Refreshed in ${nextTone} tone using verified facts.`,
         });
       }
     } finally {
@@ -201,11 +216,8 @@ function DraftsWorkspaceInner() {
     if (res.ok) {
       const next = drafts.filter((d) => d.id !== id);
       setDrafts(next);
-      if (next.length > 0) {
-        selectDraft(next[0]);
-      } else {
-        setSelectedId(null);
-      }
+      if (next.length > 0) selectDraft(next[0]);
+      else setSelectedId(null);
     }
   }
 
@@ -219,7 +231,7 @@ function DraftsWorkspaceInner() {
     e.preventDefault();
     if (!selected || !confirmOwn) return;
     setSendingTest(true);
-    setFeedback(null);
+    setToast(null);
     try {
       const res = await fetch("/api/emails/test-send", {
         method: "POST",
@@ -234,14 +246,14 @@ function DraftsWorkspaceInner() {
       setTestModalOpen(false);
       setConfirmOwn(false);
       if (data.sent) {
-        setFeedback({ type: "success", text: data.message });
+        setToast({ type: "success", text: data.message });
         setDrafts((prev) =>
           prev.map((d) =>
             d.id === selected.id ? { ...d, status: "Test Sent", reviewed: true } : d
           )
         );
       } else {
-        setFeedback({
+        setToast({
           type: res.ok ? "info" : "error",
           text: data.message || data.error || "Test send was not performed.",
         });
@@ -253,335 +265,377 @@ function DraftsWorkspaceInner() {
 
   const wordCount = body.trim().split(/\s+/).filter(Boolean).length;
   const mailtoHref = selected?.founder.email
-    ? `mailto:${encodeURIComponent(selected.founder.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    ? `mailto:${encodeURIComponent(selected.founder.email)}?subject=${encodeURIComponent(
+        subject
+      )}&body=${encodeURIComponent(body)}`
     : null;
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4">
-        <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
-        <div className="h-[520px] animate-pulse rounded-xl bg-slate-200/70" />
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="h-20 animate-pulse rounded-2xl bg-stone-200/60" />
+        <div className="h-[520px] animate-pulse rounded-2xl bg-stone-200/60" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+    <div className="mx-auto max-w-6xl space-y-6">
+      {/* Editorial Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Email Drafts & Personalization Studio
+          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+            Start a meaningful conversation.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Review factually grounded cold emails, inspect the exact profile facts used, edit
-            inline, or copy for manual outreach.
+          <p className="mt-1.5 text-sm text-zinc-600">
+            Craft concise, grounded introductions—every line ties back to real facts in your
+            profile and the founder&apos;s work.
           </p>
         </div>
         <Link
           href="/discover"
-          className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+          className="self-start rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-stone-50 sm:self-auto"
         >
-          + Generate for Another Founder
+          + Draft for another founder
         </Link>
       </div>
 
-      {feedback && (
-        <div
-          className={`flex items-start gap-2 rounded-xl border p-3.5 text-xs ${
-            feedback.type === "success"
+      {toast && (
+        <motion.div
+          initial={{ opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }}
+          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
+            toast.type === "success"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : feedback.type === "info"
+              : toast.type === "info"
               ? "border-sky-200 bg-sky-50 text-sky-900"
               : "border-rose-200 bg-rose-50 text-rose-800"
           }`}
         >
-          <span>{feedback.text}</span>
-        </div>
+          {toast.text}
+        </motion.div>
       )}
 
       {drafts.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <Mail className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-3 text-base font-semibold text-slate-900">No email drafts yet</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Open Discover Founders and click Generate Email on any founder to create a tailored
-            draft.
+        <div className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs">
+          <Mail className="mx-auto h-7 w-7 text-zinc-400" />
+          <h2 className="font-editorial mt-4 text-2xl font-medium text-zinc-900">
+            Your writing desk is empty
+          </h2>
+          <p className="mt-1.5 text-sm text-zinc-500">
+            Open Discover or a Founder Profile and choose &ldquo;Write a personalized
+            introduction&rdquo;.
           </p>
           <Link
             href="/discover"
-            className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            className="mt-5 inline-block rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
           >
-            Go to Discover Founders
+            Discover founders
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Left: Drafts Queue */}
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs lg:col-span-3">
-            <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Saved Drafts ({drafts.length})
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Queue: Saved Drafts (3/12) */}
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-3 shadow-xs lg:col-span-3">
+            <div className="px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              Drafts ({drafts.length})
             </div>
-            <div className="max-h-[560px] space-y-1.5 overflow-y-auto">
+            <div className="max-h-[580px] space-y-1.5 overflow-y-auto">
               {drafts.map((d) => {
                 const active = d.id === selectedId;
                 return (
                   <button
                     key={d.id}
                     onClick={() => selectDraft(d)}
-                    className={`w-full rounded-lg border p-3 text-left transition-colors ${
+                    className={`w-full rounded-xl border p-3 text-left transition-all ${
                       active
-                        ? "border-indigo-300 bg-indigo-50/70"
-                        : "border-slate-100 bg-slate-50/60 hover:bg-slate-100/70"
+                        ? "border-indigo-200 bg-[#FAF9F7] shadow-xs"
+                        : "border-transparent hover:bg-stone-50"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-semibold text-slate-900">
+                      <span className="truncate text-xs font-semibold text-zinc-900">
                         {d.founder.name}
                       </span>
+                      <span className="font-mono text-[10px] font-medium text-indigo-700">
+                        {d.founder.matchScore}%
+                      </span>
+                    </div>
+                    <div className="mt-0.5 truncate text-[11px] text-zinc-500">
+                      {d.founder.companyName}
+                    </div>
+                    <div className="mt-2">
                       <OutreachStatusBadge status={d.status} />
                     </div>
-                    <div className="mt-0.5 truncate text-[11px] text-slate-600">
-                      {d.founder.companyName} · {d.founder.industry}
-                    </div>
-                    <div className="mt-1 truncate text-[11px] text-slate-500">{d.subject}</div>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Center: Email Editor */}
+          {/* Center Composition Surface (6/12) */}
           {selected && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-6">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <select
-                    value={tone}
-                    onChange={(e) =>
-                      setTone(e.target.value as "concise" | "technical" | "curious")
-                    }
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700"
-                  >
-                    <option value="concise">Tone: Concise</option>
-                    <option value="technical">Tone: Technical</option>
-                    <option value="curious">Tone: Founder Journey</option>
-                  </select>
-                  <button
-                    onClick={handleRegenerate}
-                    disabled={regenerating}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
-                    {regenerating ? "Regenerating..." : "Regenerate"}
-                  </button>
+            <div className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs lg:col-span-6">
+              <div>
+                {/* Recipient Context Bar + Tone Switcher */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
+                  <div className="flex items-center gap-3">
+                    <FounderAvatar name={selected.founder.name} size="sm" />
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Link
+                          href={`/founders/${selected.founder.id}`}
+                          className="text-sm font-semibold text-zinc-900 hover:text-indigo-700"
+                        >
+                          {selected.founder.name}
+                        </Link>
+                        <MatchRing score={selected.founder.matchScore} size={30} />
+                      </div>
+                      <div className="text-[11px] text-zinc-500">
+                        {selected.founder.designation} · {selected.founder.companyName}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tone Segmented Control */}
+                  <div className="inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF9F7] p-0.5">
+                    {(["professional", "friendly", "direct"] as ComposerTone[]).map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => handleRegenerate(t)}
+                        disabled={regenerating}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-all ${
+                          tone === t
+                            ? "bg-white text-zinc-900 shadow-xs"
+                            : "text-zinc-500 hover:text-zinc-800"
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <span
-                    className={`rounded px-2 py-0.5 font-medium ${
-                      wordCount >= 75 && wordCount <= 135
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}
+                {/* Writing Area */}
+                {regenerating ? (
+                  <div className="my-8 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                      Composing a grounded introduction in {tone} tone...
+                    </div>
+                    <div className="h-9 animate-pulse rounded-lg bg-stone-100" />
+                    <div className="h-56 animate-pulse rounded-xl bg-stone-100" />
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-4">
+                    <div>
+                      <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                        Subject
+                      </label>
+                      <input
+                        value={subject}
+                        onChange={(e) => setSubject(e.target.value)}
+                        className="mt-1 w-full border-b border-stone-200 bg-transparent pb-2 text-base font-medium text-zinc-900 focus:border-indigo-500 focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                          Message
+                        </label>
+                        <span
+                          className={`font-mono text-[11px] ${
+                            wordCount >= 75 && wordCount <= 135
+                              ? "text-emerald-700"
+                              : "text-amber-700"
+                          }`}
+                        >
+                          {wordCount} words
+                        </span>
+                      </div>
+                      <textarea
+                        rows={11}
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        className="mt-2 w-full resize-y rounded-xl border border-stone-200/80 bg-[#FAF9F7]/60 p-4 text-[14.5px] leading-[1.7] text-zinc-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    {selected.highlightedLine && (
+                      <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/60 p-3.5 text-xs">
+                        <div className="flex items-center gap-1.5 font-semibold text-indigo-800">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Highlighted personal connection
+                        </div>
+                        <p className="mt-1 leading-relaxed text-indigo-950">
+                          {selected.highlightedLine}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Action Toolbar */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => handleRegenerate(tone)}
+                    disabled={regenerating}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
                   >
-                    {wordCount} words
-                  </span>
+                    <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
+                    Regenerate
+                  </button>
+                  <button
+                    onClick={() => handleSave(false)}
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+                  >
+                    <Save className="h-3.5 w-3.5" /> Save draft
+                  </button>
+                  <button
+                    onClick={handleCopy}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    {copied ? "Copied" : "Copy"}
+                  </button>
                   <button
                     onClick={() => handleDelete(selected.id)}
-                    className="rounded p-1 text-slate-400 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-600"
                     title="Delete draft"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-xs font-medium text-slate-600">Subject</label>
-                <input
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-600">Email Body</label>
-                <textarea
-                  rows={10}
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm leading-relaxed text-slate-800 focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              {selected.highlightedLine && (
-                <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 text-xs">
-                  <div className="flex items-center gap-1 font-semibold text-indigo-800">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Personalized Connection Sentence
-                  </div>
-                  <p className="mt-1 text-indigo-950">{selected.highlightedLine}</p>
-                </div>
-              )}
-
-              <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Grounded Facts Used
-                </div>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {selected.factsUsed.map((fact, idx) => (
-                    <span
-                      key={idx}
-                      className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-700"
-                    >
-                      {fact}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    onClick={() => handleSave(false)}
-                    disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    <Save className="h-3.5 w-3.5" /> Save Draft
-                  </button>
+                <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleSave(true)}
                     disabled={saving}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Mark Reviewed
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Mark reviewed
                   </button>
                   <button
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    onClick={() => setTestModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
                   >
-                    {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copied ? "Copied!" : "Copy Email"}
+                    <Send className="h-3.5 w-3.5" /> Test to self
                   </button>
-                  {mailtoHref && (
-                    <a
-                      href={mailtoHref}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Open mailto: <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
                 </div>
-
-                <button
-                  onClick={() => setTestModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-                >
-                  <Send className="h-3.5 w-3.5" /> Test Send to Self
-                </button>
               </div>
             </div>
           )}
 
-          {/* Right: Founder Context */}
+          {/* Right Panel: Why this email feels personal (3/12) */}
           {selected && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-900">Founder Context</h2>
-                <ScoreBadge score={selected.founder.matchScore} />
-              </div>
-
+            <aside className="space-y-5 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs lg:col-span-3">
               <div>
-                <Link
-                  href={`/founders/${selected.founder.id}`}
-                  className="text-base font-semibold text-indigo-700 hover:underline"
-                >
-                  {selected.founder.name}
-                </Link>
-                <div className="text-xs text-slate-600">
-                  {selected.founder.designation} · {selected.founder.companyName}
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
-                  {selected.founder.industry} · {selected.founder.headquarters}
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium text-slate-700">Email Status</span>
-                  <EmailStatusBadge status={selected.founder.emailStatus} />
-                </div>
-                <div className="font-mono text-[11px] text-slate-700 break-all">
-                  {selected.founder.email || "Not publicly available"}
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs font-semibold text-slate-700">Background</div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  {selected.founder.background}
+                <h2 className="text-sm font-semibold text-zinc-900">
+                  Why this email feels personal
+                </h2>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Only verified profile and startup facts are used.
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 pt-2 text-xs">
-                <Link
-                  href={`/founders/${selected.founder.id}`}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-center font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Full Founder Profile
-                </Link>
-                {selected.founder.linkedinUrl && (
+              <div className="space-y-2.5">
+                {selected.factsUsed.map((fact, idx) => {
+                  const [label, ...rest] = fact.split(":");
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-stone-200/70 bg-[#FAF9F7] p-3 text-xs"
+                    >
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
+                        {rest.length > 0 ? label : "Grounded Fact"}
+                      </div>
+                      <div className="mt-0.5 text-zinc-800">
+                        {rest.length > 0 ? rest.join(":").trim() : fact}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-stone-100 pt-4 space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-zinc-700">Email status</span>
+                  <EmailStatusBadge status={selected.founder.emailStatus} />
+                </div>
+                <div className="rounded-lg bg-[#FAF9F7] p-2.5 font-mono text-[11px] text-zinc-700 break-all">
+                  {selected.founder.email || "Not publicly available"}
+                </div>
+                {mailtoHref && (
                   <a
-                    href={selected.founder.linkedinUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-sky-700 hover:bg-slate-50"
+                    href={mailtoHref}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
                   >
-                    LinkedIn <ExternalLink className="h-3 w-3" />
+                    Open in mail client <ExternalLink className="h-3 w-3" />
                   </a>
                 )}
               </div>
-            </div>
+
+              <div className="border-t border-stone-100 pt-4 text-xs">
+                <div className="flex items-center gap-2 font-medium text-zinc-800">
+                  <StartupMonogram name={selected.founder.companyName} size="xs" />
+                  {selected.founder.companyName}
+                </div>
+                <p className="mt-1.5 line-clamp-4 text-[11px] leading-relaxed text-zinc-500">
+                  {selected.founder.background}
+                </p>
+                <Link
+                  href={`/founders/${selected.founder.id}`}
+                  className="mt-2.5 inline-block text-xs font-medium text-indigo-700 hover:underline"
+                >
+                  View full founder profile →
+                </Link>
+              </div>
+            </aside>
           )}
         </div>
       )}
 
-      {/* Test Send Confirmation Modal */}
+      {/* Own-Email Test Send Modal */}
       {testModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center gap-2 text-amber-700">
               <AlertTriangle className="h-5 w-5" />
-              <h3 className="text-base font-semibold text-slate-900">
-                Test Send to Your Own Email Only
+              <h3 className="text-base font-semibold text-zinc-900">
+                Send test preview to your own email
               </h3>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              Safety policy: FounderReach AI never sends emails to actual startup founders. This
-              action only delivers a preview to your own verified profile email if SMTP is
-              configured in <code className="rounded bg-slate-100 px-1">.env</code>.
+            <p className="mt-2 text-xs leading-relaxed text-zinc-600">
+              FounderReach never sends automated emails to actual founders. This sends a preview
+              only to your own profile email if SMTP is configured in <code>.env</code>.
             </p>
             <form onSubmit={handleTestSend} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700">
-                  Your Profile Email Address
+                <label className="block text-xs font-medium text-zinc-700">
+                  Your profile email address
                 </label>
                 <input
                   type="email"
                   required
                   value={ownEmail}
                   onChange={(e) => setOwnEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
                 />
               </div>
-              <label className="flex items-start gap-2 text-xs text-slate-700">
+              <label className="flex items-start gap-2 text-xs text-zinc-700">
                 <input
                   type="checkbox"
                   checked={confirmOwn}
                   onChange={(e) => setConfirmOwn(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300"
+                  className="mt-0.5 rounded border-stone-300"
                 />
                 <span>
                   I confirm this is my own email address and understand no founder will be
@@ -592,16 +646,16 @@ function DraftsWorkspaceInner() {
                 <button
                   type="button"
                   onClick={() => setTestModalOpen(false)}
-                  className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-700"
+                  className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-zinc-700"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!confirmOwn || sendingTest}
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {sendingTest ? "Sending..." : "Send Test Preview"}
+                  {sendingTest ? "Sending..." : "Send test preview"}
                 </button>
               </div>
             </form>
@@ -616,9 +670,9 @@ export default function DraftsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl space-y-4">
-          <div className="h-16 animate-pulse rounded-xl bg-slate-200/70" />
-          <div className="h-96 animate-pulse rounded-xl bg-slate-200/70" />
+        <div className="mx-auto max-w-6xl space-y-5">
+          <div className="h-20 animate-pulse rounded-2xl bg-stone-200/60" />
+          <div className="h-96 animate-pulse rounded-2xl bg-stone-200/60" />
         </div>
       }
     >

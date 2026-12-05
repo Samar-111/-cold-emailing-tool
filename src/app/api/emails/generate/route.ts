@@ -7,7 +7,9 @@ import type { OverlapFacts } from "@/lib/types";
 
 const GenerateSchema = z.object({
   founderId: z.string().min(1),
-  tone: z.enum(["concise", "technical", "curious"]).default("concise"),
+  tone: z
+    .enum(["concise", "technical", "curious", "professional", "friendly", "direct"])
+    .default("professional"),
   createDraft: z.boolean().default(true),
 });
 

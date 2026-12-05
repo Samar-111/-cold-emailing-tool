@@ -38,12 +38,27 @@ function summarizeCompanyFocus(startup: EmailGenFounderContext): string {
   return `${startup.industry} products`;
 }
 
+export type EmailTone =
+  | "concise"
+  | "technical"
+  | "curious"
+  | "professional"
+  | "friendly"
+  | "direct";
+
+function normalizeTone(tone: EmailTone): "professional" | "friendly" | "direct" {
+  if (tone === "friendly" || tone === "curious") return "friendly";
+  if (tone === "direct" || tone === "technical") return "direct";
+  return "professional";
+}
+
 function buildDeterministicEmail(
   user: EmailGenUserContext,
   founder: EmailGenFounderContext,
   facts: OverlapFacts,
-  tone: "concise" | "technical" | "curious" = "concise"
+  rawTone: EmailTone = "professional"
 ): GeneratedEmailResult {
+  const tone = normalizeTone(rawTone);
   const founderFirst = pickFirstName(founder.founderName);
   const userFirst = pickFirstName(user.fullName);
   const targetRole = user.preferredRoles[0] || "Software Engineer Intern";
@@ -63,22 +78,27 @@ function buildDeterministicEmail(
     : topSkills.join(", ");
 
   const connectionSentence =
-    tone === "technical"
-      ? `My recent work on ${projectPhrase} using ${topSkills.join(", ")} connects closely with what your team is building in ${founder.industry}.`
-      : tone === "curious"
-      ? `Having built ${projectPhrase}, I've been following how ${founder.companyName} approaches ${founder.industry} in ${founder.headquarters}.`
-      : `I noticed strong overlap between my work on ${projectPhrase} and ${founder.companyName}'s focus on ${companyFocus}.`;
+    tone === "direct"
+      ? `My work building ${projectPhrase} with ${topSkills.join(", ")} maps closely to what your engineering team is shipping at ${founder.companyName}.`
+      : tone === "friendly"
+      ? `I've been building ${projectPhrase}, and I really enjoyed seeing how ${founder.companyName} is tackling ${founder.industry} in ${founder.headquarters}.`
+      : `I noticed strong alignment between my work on ${projectPhrase} and ${founder.companyName}'s focus on ${companyFocus}.`;
 
   const expLine = matchedExp
     ? `I also gained hands-on engineering experience as a ${matchedExp.role} at ${matchedExp.company}.`
     : "";
 
   const subject =
-    tone === "technical"
-      ? `${targetRole} inquiry — ${topSkills[0] ?? founder.industry} & ${founder.companyName}`
+    tone === "direct"
+      ? `${targetRole} — ${topSkills[0] ?? founder.industry} & ${founder.companyName}`
+      : tone === "friendly"
+      ? `Quick hello from ${userFirst} — following ${founder.companyName}'s work`
       : `Interested in ${founder.companyName}'s work in ${founder.industry}`;
 
-  const askLine = `If you're open to it, I'd appreciate a brief 15-minute chat to learn about your journey and explore whether I could contribute as a ${targetRole}.`;
+  const askLine =
+    tone === "direct"
+      ? `Would you be open to a quick 15-minute call this week to explore whether I could contribute as a ${targetRole}?`
+      : `If you have a spare 15 minutes, I'd love to learn from your journey and explore any opportunities to contribute as a ${targetRole}.`;
 
   const paragraphs = [
     `Hi ${founderFirst},`,
@@ -113,7 +133,7 @@ export async function generatePersonalizedColdEmail(
   user: EmailGenUserContext,
   founder: EmailGenFounderContext,
   facts: OverlapFacts,
-  tone: "concise" | "technical" | "curious" = "concise"
+  tone: EmailTone = "professional"
 ): Promise<GeneratedEmailResult> {
   const fallback = buildDeterministicEmail(user, founder, facts, tone);
 

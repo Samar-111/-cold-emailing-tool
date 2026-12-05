@@ -3,19 +3,22 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   Search,
   Bookmark,
   ExternalLink,
-  Mail,
   MapPin,
-  Building2,
-  XCircle,
+  LayoutGrid,
+  List,
   ChevronLeft,
   ChevronRight,
-  SlidersHorizontal,
+  Sparkles,
+  X,
+  ArrowUpRight,
 } from "lucide-react";
-import { EmailStatusBadge, ScoreBadge } from "@/components/Badges";
+import { EmailStatusBadge } from "@/components/Badges";
+import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
 
 interface FounderItem {
   id: string;
@@ -30,6 +33,7 @@ interface FounderItem {
     oneLiner: string | null;
     description: string;
     industry: string;
+    tags: string[];
     website: string | null;
     headquarters: string;
     stage: string | null;
@@ -50,12 +54,28 @@ interface FounderItem {
     locationStageScore: number;
     primaryConnection: string;
     reasons: string[];
+    overlapFacts?: {
+      matchedSkills?: string[];
+      matchedDomains?: string[];
+      matchedProjects?: string[];
+    };
     dismissed: boolean;
   };
   saved: boolean;
-  draftId: string | null;
-  outreachStatus: string | null;
 }
+
+const PRIMARY_INDUSTRIES: Array<{ label: string; value: string }> = [
+  { label: "All industries", value: "All" },
+  { label: "AI & ML", value: "AI/ML" },
+  { label: "SaaS", value: "SaaS" },
+  { label: "Fintech", value: "Fintech" },
+  { label: "Healthtech", value: "Healthtech" },
+  { label: "Developer tools", value: "Developer Tools" },
+  { label: "Edtech", value: "Edtech" },
+  { label: "B2B Technology", value: "B2B Technology" },
+  { label: "E-commerce", value: "E-commerce" },
+  { label: "Climate Tech", value: "Climate Tech" },
+];
 
 function DiscoverFoundersInner() {
   const router = useRouter();
@@ -65,15 +85,13 @@ function DiscoverFoundersInner() {
   const [industry, setIndustry] = useState("All");
   const [location, setLocation] = useState("All");
   const [minScore, setMinScore] = useState("0");
-  const [roleRelevance, setRoleRelevance] = useState("All");
-  const [emailStatus, setEmailStatus] = useState("All");
   const [sortBy, setSortBy] = useState("relevance");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [page, setPage] = useState(1);
 
   const [items, setItems] = useState<FounderItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [industries, setIndustries] = useState<string[]>([]);
   const [locations, setLocations] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [generatingId, setGeneratingId] = useState<string | null>(null);
@@ -86,23 +104,20 @@ function DiscoverFoundersInner() {
         industry,
         location,
         minScore,
-        roleRelevance,
-        emailStatus,
         sortBy,
         page: String(page),
-        limit: "10",
+        limit: viewMode === "list" ? "15" : "12",
       });
       const res = await fetch(`/api/founders?${qs.toString()}`);
       const data = await res.json();
       setItems(data.items || []);
       setTotal(data.pagination?.total || 0);
       setTotalPages(data.pagination?.totalPages || 1);
-      if (data.facets?.industries) setIndustries(data.facets.industries);
       if (data.facets?.locations) setLocations(data.facets.locations);
     } finally {
       setLoading(false);
     }
-  }, [search, industry, location, minScore, roleRelevance, emailStatus, sortBy, page]);
+  }, [search, industry, location, minScore, sortBy, page, viewMode]);
 
   useEffect(() => {
     loadFounders();
@@ -119,24 +134,24 @@ function DiscoverFoundersInner() {
 
   async function toggleSave(item: FounderItem) {
     const action = item.saved ? "unsave" : "save";
+    setItems((prev) =>
+      prev.map((x) => (x.id === item.id ? { ...x, saved: !item.saved } : x))
+    );
     await fetch(`/api/founders/${item.id}/save`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
     });
-    setItems((prev) =>
-      prev.map((x) => (x.id === item.id ? { ...x, saved: !item.saved } : x))
-    );
   }
 
   async function dismissFounder(id: string) {
+    setItems((prev) => prev.filter((x) => x.id !== id));
+    setTotal((t) => Math.max(0, t - 1));
     await fetch(`/api/founders/${id}/save`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "dismiss" }),
     });
-    setItems((prev) => prev.filter((x) => x.id !== id));
-    setTotal((t) => Math.max(0, t - 1));
   }
 
   async function handleGenerateEmail(founderId: string) {
@@ -145,315 +160,452 @@ function DiscoverFoundersInner() {
       const res = await fetch("/api/emails/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ founderId, tone: "concise", createDraft: true }),
+        body: JSON.stringify({ founderId, tone: "professional", createDraft: true }),
       });
-      if (res.ok) {
-        router.push(`/drafts?founderId=${founderId}`);
-      }
+      if (res.ok) router.push(`/drafts?founderId=${founderId}`);
     } finally {
       setGeneratingId(null);
     }
   }
 
+  function resetAll() {
+    setSearch("");
+    setIndustry("All");
+    setLocation("All");
+    setMinScore("0");
+    setSortBy("relevance");
+    setPage(1);
+  }
+
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-6xl space-y-7">
+      {/* Editorial Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Discover Founders
+          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+            Find your next connection.
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Explainable ranking of {total} verified Indian startup founders matched against your
-            skills, projects, and target roles.
+          <p className="mt-1.5 text-sm text-zinc-600">
+            Meet founders whose work aligns with what you&apos;re building and where you want to
+            go.
           </p>
         </div>
-        <div className="text-xs font-medium text-slate-500">
-          Page {page} of {totalPages} · {total} results
+
+        {/* Grid / List View Switcher */}
+        <div className="flex items-center gap-3 self-start sm:self-auto">
+          <span className="font-mono text-xs text-zinc-500">{total} founders</span>
+          <div className="inline-flex rounded-lg border border-stone-200 bg-white p-0.5">
+            <button
+              onClick={() => setViewMode("grid")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                viewMode === "grid"
+                  ? "bg-stone-100 text-zinc-900"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+              title="Card grid view"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" /> Grid
+            </button>
+            <button
+              onClick={() => setViewMode("list")}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                viewMode === "list"
+                  ? "bg-stone-100 text-zinc-900"
+                  : "text-zinc-500 hover:text-zinc-800"
+              }`}
+              title="Compact list view"
+            >
+              <List className="h-3.5 w-3.5" /> List
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Filters Toolbar */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
+      {/* Search & Filter Surface */}
+      <div className="space-y-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs">
         <div className="flex flex-col gap-3 md:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search founder name, startup, AI, SaaS, Bengaluru..."
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:bg-white focus:outline-none"
+              placeholder="Search founders, startups, industries or skills..."
+              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2.5 pl-10 pr-8 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
             />
+            {search && (
+              <button
+                onClick={() => {
+                  setSearch("");
+                  setPage(1);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <SlidersHorizontal className="h-4 w-4" />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={location}
+              onChange={(e) => {
+                setLocation(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700 focus:border-indigo-400 focus:outline-none"
+            >
+              <option value="All">All locations</option>
+              {locations.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={minScore}
+              onChange={(e) => {
+                setMinScore(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700 focus:border-indigo-400 focus:outline-none"
+            >
+              <option value="0">Match score: Any</option>
+              <option value="60">60%+ match</option>
+              <option value="70">70%+ match</option>
+              <option value="80">80%+ strong match</option>
+            </select>
+
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+              className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700 focus:border-indigo-400 focus:outline-none"
             >
-              <option value="relevance">Sort: Best Match</option>
-              <option value="industry">Sort: Industry</option>
-              <option value="location">Sort: Location</option>
-              <option value="company">Sort: Company A–Z</option>
+              <option value="relevance">Sort: Best match</option>
+              <option value="recent">Sort: Recently added</option>
+              <option value="stage">Sort: Company stage</option>
             </select>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-          <select
-            value={industry}
-            onChange={(e) => {
-              setIndustry(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
-          >
-            <option value="All">Industry: All</option>
-            {industries.map((ind) => (
-              <option key={ind} value={ind}>
-                {ind}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={location}
-            onChange={(e) => {
-              setLocation(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
-          >
-            <option value="All">Location: All India</option>
-            {locations.map((loc) => (
-              <option key={loc} value={loc}>
-                {loc}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={minScore}
-            onChange={(e) => {
-              setMinScore(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
-          >
-            <option value="0">Match Score: Any</option>
-            <option value="60">60+ Match</option>
-            <option value="70">70+ High Match</option>
-            <option value="80">80+ Top Match</option>
-          </select>
-
-          <select
-            value={roleRelevance}
-            onChange={(e) => {
-              setRoleRelevance(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
-          >
-            <option value="All">Role Relevance: All</option>
-            <option value="High">High Role Fit (12+/15)</option>
-            <option value="Hiring">Has Careers / Jobs Link</option>
-          </select>
-
-          <select
-            value={emailStatus}
-            onChange={(e) => {
-              setEmailStatus(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700"
-          >
-            <option value="All">Email Status: All</option>
-            <option value="Publicly listed">Publicly listed</option>
-            <option value="Inferred">Inferred (MX valid)</option>
-            <option value="Unknown">Unknown</option>
-          </select>
+        {/* Industry Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {PRIMARY_INDUSTRIES.map((ind) => {
+            const active = industry === ind.value;
+            return (
+              <button
+                key={ind.value}
+                onClick={() => {
+                  setIndustry(ind.value);
+                  setPage(1);
+                }}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+                  active
+                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                    : "border-stone-200/80 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300 hover:text-zinc-900"
+                }`}
+              >
+                {ind.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Results */}
+      {/* Results Area */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-56 animate-pulse rounded-xl bg-slate-200/70" />
+            <div
+              key={i}
+              className="h-72 animate-pulse rounded-2xl border border-stone-200/60 bg-white p-6"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full bg-stone-200/70" />
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-40 rounded bg-stone-200/70" />
+                  <div className="h-3 w-28 rounded bg-stone-200/50" />
+                </div>
+              </div>
+              <div className="mt-6 h-16 rounded-xl bg-stone-100" />
+              <div className="mt-4 h-20 rounded-xl bg-stone-100" />
+            </div>
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <p className="text-base font-semibold text-slate-900">
-            No founders matched these filters
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            Try lowering the minimum match score or clearing your industry/location filters.
+        <div className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-stone-100 text-zinc-500">
+            <Search className="h-5 w-5" />
+          </div>
+          <h2 className="font-editorial mt-4 text-2xl font-medium text-zinc-900">
+            No connections match those filters
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-500">
+            Try broadening your industry or lowering the minimum match score to explore more
+            Indian startup founders.
           </p>
           <button
-            onClick={() => {
-              setSearch("");
-              setIndustry("All");
-              setLocation("All");
-              setMinScore("0");
-              setRoleRelevance("All");
-              setEmailStatus("All");
-              setPage(1);
-            }}
-            className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            onClick={resetAll}
+            className="mt-5 rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
           >
-            Reset Filters
+            Reset all filters
           </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-indigo-200 hover:shadow-sm"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/founders/${item.id}`}
-                        className="text-base font-semibold text-slate-900 hover:text-indigo-600"
+      ) : viewMode === "grid" ? (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {items.map((item, idx) => {
+            const matchedSkills = item.match.overlapFacts?.matchedSkills || [];
+            return (
+              <motion.article
+                key={item.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22, delay: idx * 0.025 }}
+                className="group flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-stone-300 hover:shadow-md"
+              >
+                <div>
+                  {/* Founder Identity + Circular Match Ring */}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <FounderAvatar name={item.name} size="md" />
+                      <div className="min-w-0">
+                        <Link
+                          href={`/founders/${item.id}`}
+                          className="block truncate text-base font-semibold tracking-tight text-zinc-900 transition-colors group-hover:text-indigo-700"
+                        >
+                          {item.name}
+                        </Link>
+                        <div className="truncate text-xs text-zinc-500">{item.designation}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <MatchRing score={item.match.totalScore} size={44} />
+                      <button
+                        onClick={() => toggleSave(item)}
+                        title={item.saved ? "Remove from saved" : "Save founder"}
+                        className={`rounded-lg border p-2 transition-all active:scale-95 ${
+                          item.saved
+                            ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                            : "border-stone-200 text-zinc-400 hover:border-stone-300 hover:text-zinc-800"
+                        }`}
                       >
-                        {item.name}
-                      </Link>
-                      <ScoreBadge score={item.match.totalScore} />
+                        <Bookmark
+                          className="h-4 w-4"
+                          fill={item.saved ? "currentColor" : "none"}
+                        />
+                      </button>
+                      <button
+                        onClick={() => dismissFounder(item.id)}
+                        title="Hide founder"
+                        className="rounded-lg border border-transparent p-1.5 text-zinc-300 transition-colors hover:border-stone-200 hover:text-zinc-600"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
                     </div>
-                    <div className="mt-0.5 text-xs font-medium text-slate-600">
-                      {item.designation} ·{" "}
-                      <span className="text-slate-900">{item.startup.name}</span>
+                  </div>
+
+                  {/* Company Identity */}
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <StartupMonogram name={item.startup.name} size="sm" />
+                    <span className="text-sm font-semibold text-zinc-900">
+                      {item.startup.name}
+                    </span>
+                    <span className="rounded-full border border-stone-200 bg-[#FAF9F7] px-2 py-0.5 text-[11px] font-medium text-zinc-700">
+                      {item.startup.industry}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-500">
+                      <MapPin className="h-3 w-3" />
+                      {item.startup.headquarters}
+                    </span>
+                  </div>
+
+                  <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-zinc-600">
+                    {item.startup.oneLiner || item.startup.description}
+                  </p>
+
+                  {/* Why this connection? */}
+                  <div className="mt-4 rounded-xl border border-stone-200/70 bg-[#FAF9F7] p-3.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">
+                        Why this connection?
+                      </span>
+                      <EmailStatusBadge status={item.email?.status || "Unknown"} />
                     </div>
+                    <ul className="mt-2 space-y-1 text-xs leading-relaxed text-zinc-700">
+                      {item.match.reasons.slice(0, 2).map((r, i) => (
+                        <li key={i} className="line-clamp-2">
+                          • {r}
+                        </li>
+                      ))}
+                    </ul>
+                    {matchedSkills.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {matchedSkills.slice(0, 4).map((sk) => (
+                          <span
+                            key={sk}
+                            className="rounded-md border border-stone-200/80 bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-700"
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="mt-5 flex items-center justify-between border-t border-stone-100 pt-3.5">
+                  <div className="flex items-center gap-3 text-xs text-zinc-500">
+                    {item.linkedinUrl && (
+                      <a
+                        href={item.linkedinUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-indigo-700"
+                      >
+                        LinkedIn <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    {item.startup.website && (
+                      <a
+                        href={item.startup.website}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-indigo-700"
+                      >
+                        Website <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/founders/${item.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-stone-50"
+                    >
+                      View profile
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
                     <button
-                      onClick={() => toggleSave(item)}
-                      title={item.saved ? "Remove from saved" : "Save founder"}
-                      className={`rounded-lg border p-1.5 transition-colors ${
-                        item.saved
-                          ? "border-indigo-200 bg-indigo-50 text-indigo-600"
-                          : "border-slate-200 text-slate-400 hover:text-slate-700"
-                      }`}
+                      onClick={() => handleGenerateEmail(item.id)}
+                      disabled={generatingId === item.id}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
                     >
-                      <Bookmark className="h-4 w-4" fill={item.saved ? "currentColor" : "none"} />
-                    </button>
-                    <button
-                      onClick={() => dismissFounder(item.id)}
-                      title="Dismiss founder"
-                      className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:border-rose-200 hover:text-rose-600"
-                    >
-                      <XCircle className="h-4 w-4" />
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {generatingId === item.id ? "Drafting..." : "Write intro"}
                     </button>
                   </div>
                 </div>
-
-                {/* Meta Pills */}
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700">
-                    {item.match.primaryConnection}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
-                    <Building2 className="h-3 w-3" />
-                    {item.startup.industry}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-slate-700">
-                    <MapPin className="h-3 w-3" />
-                    {item.startup.headquarters}
-                  </span>
-                  <EmailStatusBadge status={item.email?.status || "Unknown"} />
-                </div>
-
-                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">
-                  {item.startup.oneLiner || item.startup.description}
-                </p>
-
-                {/* 3 Reasons for Matching */}
-                <div className="mt-3 rounded-lg border border-slate-100 bg-slate-50/80 p-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Why Matched
-                  </div>
-                  <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
-                    {item.match.reasons.slice(0, 3).map((r, idx) => (
-                      <li key={idx} className="line-clamp-1">
-                        • {r}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {/* Card Footer Actions */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                <div className="flex items-center gap-3 text-xs text-slate-500">
-                  {item.linkedinUrl && (
-                    <a
-                      href={item.linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-sky-700 hover:underline"
-                    >
-                      LinkedIn <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                  {item.startup.website && (
-                    <a
-                      href={item.startup.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 font-medium text-slate-600 hover:underline"
-                    >
-                      Website <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Link
-                    href={`/founders/${item.id}`}
-                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    View Profile
-                  </Link>
-                  <button
-                    onClick={() => handleGenerateEmail(item.id)}
-                    disabled={generatingId === item.id}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
-                  >
-                    <Mail className="h-3.5 w-3.5" />
-                    {generatingId === item.id ? "Generating..." : "Generate Email"}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+              </motion.article>
+            );
+          })}
+        </div>
+      ) : (
+        /* Editorial List / Table View (inspired by Mapped's ranked People table) */
+        <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-stone-200 bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <tr>
+                  <th className="px-5 py-3.5">Match</th>
+                  <th className="px-5 py-3.5">Founder</th>
+                  <th className="px-5 py-3.5">Startup</th>
+                  <th className="px-5 py-3.5">Location</th>
+                  <th className="px-5 py-3.5">Why this connection</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {items.map((item) => (
+                  <tr key={item.id} className="transition-colors hover:bg-[#FAF9F7]/80">
+                    <td className="px-5 py-4">
+                      <MatchRing score={item.match.totalScore} size={38} />
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <FounderAvatar name={item.name} size="sm" />
+                        <div>
+                          <Link
+                            href={`/founders/${item.id}`}
+                            className="font-semibold text-zinc-900 hover:text-indigo-700"
+                          >
+                            {item.name}
+                          </Link>
+                          <div className="text-[11px] text-zinc-500">{item.designation}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-2">
+                        <StartupMonogram name={item.startup.name} size="xs" />
+                        <div>
+                          <div className="font-medium text-zinc-900">{item.startup.name}</div>
+                          <div className="text-[11px] text-zinc-500">{item.startup.industry}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-zinc-600">{item.startup.headquarters}</td>
+                    <td className="px-5 py-4 max-w-xs">
+                      <div className="inline-block rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                        {item.match.primaryConnection}
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        <button
+                          onClick={() => toggleSave(item)}
+                          className={`rounded-lg border p-1.5 ${
+                            item.saved
+                              ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                              : "border-stone-200 text-zinc-400 hover:text-zinc-800"
+                          }`}
+                        >
+                          <Bookmark className="h-3.5 w-3.5" fill={item.saved ? "currentColor" : "none"} />
+                        </button>
+                        <Link
+                          href={`/founders/${item.id}`}
+                          className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+                        >
+                          Profile
+                        </Link>
+                        <button
+                          onClick={() => handleGenerateEmail(item.id)}
+                          disabled={generatingId === item.id}
+                          className="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+                        >
+                          Write intro
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="flex items-center justify-between rounded-2xl border border-stone-200 bg-white px-5 py-3 shadow-xs">
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50 disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" /> Previous
           </button>
-          <span className="text-xs text-slate-600">
+          <span className="font-mono text-xs text-zinc-500">
             Page {page} of {totalPages}
           </span>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50 disabled:opacity-40"
           >
             Next <ChevronRight className="h-4 w-4" />
           </button>
@@ -467,9 +619,9 @@ export default function DiscoverPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl space-y-4">
-          <div className="h-24 animate-pulse rounded-xl bg-slate-200/70" />
-          <div className="h-64 animate-pulse rounded-xl bg-slate-200/70" />
+        <div className="mx-auto max-w-6xl space-y-5">
+          <div className="h-24 animate-pulse rounded-2xl bg-stone-200/60" />
+          <div className="h-72 animate-pulse rounded-2xl bg-stone-200/60" />
         </div>
       }
     >
