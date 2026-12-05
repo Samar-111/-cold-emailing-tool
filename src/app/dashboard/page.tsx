@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
 import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
+import { AmbientGlow } from "@/components/background";
 import {
   AnimatedCounter,
   AnimatedProgress,
@@ -142,8 +143,9 @@ export default function OverviewPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       {/* Coordinated Editorial Hero Sequence */}
-      <section className="rounded-2xl border border-stone-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.02)] sm:p-10">
-        <StaggerContainer stagger={0.07} delayChildren={0.03} className="max-w-3xl">
+      <section className="relative overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.02)] backdrop-blur-xs sm:p-10">
+        <AmbientGlow variant="hero" position="top" />
+        <StaggerContainer stagger={0.07} delayChildren={0.03} className="relative z-10 max-w-3xl">
           <StaggerItem y={10}>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF9F7] px-3 py-1 text-[11px] font-medium text-zinc-600">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />

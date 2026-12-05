@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Calendar, Clock } from "lucide-react";
+import { AnimatedBackground } from "@/components/background";
 import { Reveal, SPRING_GENTLE } from "@/components/motion";
 import { FounderAvatar, StartupMonogram } from "@/components/ui";
 
@@ -29,8 +30,9 @@ export function OutreachPipelineDemo() {
   }, [reduced, manual]);
 
   return (
-    <section className="border-t border-stone-200/80 bg-white px-4 py-20 sm:px-8 sm:py-24">
-      <div className="mx-auto max-w-6xl">
+    <section className="relative overflow-hidden border-t border-stone-200/80 bg-[#FAF9F7] px-4 py-20 sm:px-8 sm:py-24">
+      <AnimatedBackground variant="dashboard" />
+      <div className="relative z-10 mx-auto max-w-6xl">
         <Reveal y={14}>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>

@@ -2,18 +2,29 @@
 
 import React from "react";
 import { Reveal } from "@/components/motion";
+import { GradientSectionBackground, type BackgroundVariant } from "@/components/background";
 import { ResumeUploadDemo } from "./ResumeUploadDemo";
 import { FounderDiscoveryDemo } from "./FounderDiscoveryDemo";
 import { FounderProfileDemo } from "./FounderProfileDemo";
 import { EmailComposerDemo } from "./EmailComposerDemo";
 
-const STEPS = [
+const STEPS: Array<{
+  number: string;
+  label: string;
+  title: string;
+  description: string;
+  variant: BackgroundVariant;
+  docShapes?: boolean;
+  Demo: React.ComponentType;
+}> = [
   {
     number: "01",
     label: "Add your background",
     title: "Start with your story.",
     description:
       "Upload your resume and tell us what you're passionate about. FounderReach turns your experience into a profile that understands what you're looking for.",
+    variant: "email",
+    docShapes: true,
     Demo: ResumeUploadDemo,
   },
   {
@@ -22,6 +33,7 @@ const STEPS = [
     title: "Meet people who have something in common with you.",
     description:
       "Explore Indian startups and discover founders whose work, interests, and companies align with your background.",
+    variant: "discovery",
     Demo: FounderDiscoveryDemo,
   },
   {
@@ -30,6 +42,7 @@ const STEPS = [
     title: "Know who you're reaching out to.",
     description:
       "Go beyond a name and company. Understand the founder's background, startup, experience, and the reasons they are relevant to your journey.",
+    variant: "profile",
     Demo: FounderProfileDemo,
   },
   {
@@ -38,14 +51,15 @@ const STEPS = [
     title: "Turn common ground into a conversation.",
     description:
       "Generate a thoughtful, personalized introduction based on genuine connections between your background and the founder's journey.",
+    variant: "email",
     Demo: EmailComposerDemo,
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-20 px-4 py-20 sm:px-8 sm:py-28">
-      <div className="mx-auto max-w-6xl">
+    <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8">
         <Reveal y={14}>
           <div className="mx-auto max-w-2xl text-center">
             <span className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-700">
@@ -56,16 +70,20 @@ export function HowItWorks() {
             </h2>
           </div>
         </Reveal>
+      </div>
 
-        <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
-          {STEPS.map((step, idx) => {
-            const Demo = step.Demo;
-            const reversed = idx % 2 === 1;
-            return (
-              <div
-                key={step.number}
-                className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
-              >
+      <div className="mt-14 space-y-10 sm:mt-18 sm:space-y-14">
+        {STEPS.map((step, idx) => {
+          const Demo = step.Demo;
+          const reversed = idx % 2 === 1;
+          return (
+            <GradientSectionBackground
+              key={step.number}
+              variant={step.variant}
+              decorativeDocumentShapes={Boolean(step.docShapes)}
+              className="mx-auto max-w-6xl rounded-3xl border border-stone-200/70 px-4 py-12 sm:px-10 sm:py-16"
+            >
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
                 <Reveal
                   y={18}
                   className={`lg:col-span-5 ${reversed ? "lg:order-2" : "lg:order-1"}`}
@@ -90,9 +108,9 @@ export function HowItWorks() {
                   <Demo />
                 </Reveal>
               </div>
-            );
-          })}
-        </div>
+            </GradientSectionBackground>
+          );
+        })}
       </div>
     </section>
   );

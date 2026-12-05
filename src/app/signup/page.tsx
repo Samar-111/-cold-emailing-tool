@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
+import { AnimatedBackground } from "@/components/background";
 import { EASE_EDITORIAL, MotionButton } from "@/components/motion";
 
 export default function SignupPage() {
@@ -50,8 +51,9 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#FAF9F7] px-4 py-8 text-zinc-900">
-      <div className="mx-auto w-full max-w-5xl">
+    <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#FAF9F7] px-4 py-8 text-zinc-900">
+      <AnimatedBackground variant="hero" fixed />
+      <div className="relative z-10 mx-auto w-full max-w-5xl">
         <Link href="/" className="inline-flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 text-white shadow-xs">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -74,7 +76,7 @@ export default function SignupPage() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-        className="mx-auto my-auto w-full max-w-md rounded-2xl border border-stone-200/90 bg-white p-8 shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
+        className="relative z-10 mx-auto my-auto w-full max-w-md rounded-2xl border border-stone-200/90 bg-white/95 p-8 shadow-[0_6px_28px_rgba(15,23,42,0.05)] backdrop-blur-xs"
       >
         <h1 className="font-editorial text-3xl font-medium text-zinc-900">
           Start your founder search
@@ -160,7 +162,7 @@ export default function SignupPage() {
         </p>
       </motion.div>
 
-      <div className="mx-auto w-full max-w-5xl text-center text-xs text-zinc-400">
+      <div className="relative z-10 mx-auto w-full max-w-5xl text-center text-xs text-zinc-400">
         Every email stays a draft—FounderReach never sends emails automatically.
       </div>
     </div>

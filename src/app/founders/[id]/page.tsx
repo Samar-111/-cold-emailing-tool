@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { EmailStatusBadge } from "@/components/Badges";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
+import { AmbientGlow } from "@/components/background";
 import {
   AnimatedProgress,
   EASE_EDITORIAL,
@@ -208,9 +209,10 @@ export default function FounderProfilePage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
-        className="rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs sm:p-8"
+        className="relative overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs sm:p-8"
       >
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+        <AmbientGlow variant="profile" position="left" />
+        <div className="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div className="flex items-start gap-4 sm:items-center sm:gap-5">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}

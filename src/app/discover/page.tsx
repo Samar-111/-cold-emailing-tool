@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { EmailStatusBadge } from "@/components/Badges";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
+import { AmbientGlow } from "@/components/background";
 import {
   EASE_EDITORIAL,
   MotionButton,
@@ -199,10 +200,11 @@ function DiscoverFoundersInner() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-7">
+    <div className="relative mx-auto max-w-6xl space-y-7">
+      <AmbientGlow variant="discovery" position="top" className="-top-10 h-64" />
       {/* Editorial Header */}
       <Reveal y={12}>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
               Find your next connection.

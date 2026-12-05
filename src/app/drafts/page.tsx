@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
+import { AmbientGlow } from "@/components/background";
 import {
   EASE_EDITORIAL,
   MotionButton,
@@ -335,7 +336,8 @@ function DraftsWorkspaceInner() {
           </Link>
         </motion.div>
       ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <AmbientGlow variant="email" position="center" className="-top-6" />
           {/* Left Queue: Saved Drafts (3/12) */}
           <motion.div
             initial={{ opacity: 0, x: -10 }}
@@ -385,7 +387,7 @@ function DraftsWorkspaceInner() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.06, ease: EASE_EDITORIAL }}
-              className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs lg:col-span-6"
+              className="relative z-10 flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs lg:col-span-6"
             >
               <div>
                 {/* Founder Context Header + Animated Tone Switcher */}

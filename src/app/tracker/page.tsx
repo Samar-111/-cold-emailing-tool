@@ -7,6 +7,7 @@ import { Search, Kanban, Table2, Calendar, Check } from "lucide-react";
 import { OUTREACH_STATUSES } from "@/lib/types";
 import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
 import { FounderAvatar, StartupMonogram } from "@/components/ui";
+import { AmbientGlow } from "@/components/background";
 import {
   AnimatedCounter,
   EASE_EDITORIAL,
@@ -102,9 +103,10 @@ export default function OutreachTrackerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="relative mx-auto max-w-7xl space-y-6">
+      <AmbientGlow variant="dashboard" position="top" className="-top-10 h-60" />
       <Reveal y={10}>
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="relative z-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
               Outreach pipeline

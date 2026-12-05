@@ -12,6 +12,7 @@ import {
   StaggerItem,
 } from "@/components/motion";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
+import { AnimatedBackground } from "@/components/background";
 
 const DEMO_MATCHES = [
   {
@@ -90,13 +91,9 @@ export function HeroSection() {
 
   return (
     <section className="relative overflow-hidden px-4 pt-10 pb-16 sm:px-8 sm:pt-16 sm:pb-24">
-      {/* Subtle Editorial Ambient Tint (no loud gradients) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-24 -z-10 mx-auto h-96 max-w-5xl rounded-full bg-indigo-100/45 blur-3xl"
-      />
+      <AnimatedBackground variant="hero" />
 
-      <div className="mx-auto max-w-6xl">
+      <div className="relative z-10 mx-auto max-w-6xl">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Hero Copy */}
           <StaggerContainer stagger={0.08} delayChildren={0.04} className="lg:col-span-6">
@@ -153,7 +150,8 @@ export function HeroSection() {
             transition={{ duration: 0.55, delay: 0.2, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <div className="relative rounded-2xl border border-stone-200/90 bg-white p-4 shadow-[0_12px_40px_rgba(15,23,42,0.06)] sm:p-5">
+            <div className="fr-gradient-border rounded-[18px] p-[1px] shadow-[0_14px_44px_rgba(15,23,42,0.07)]">
+              <div className="relative rounded-[17px] bg-white p-4 sm:p-5">
               {/* Mock Browser Window Chrome */}
               <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div className="flex items-center gap-1.5">
@@ -281,6 +279,7 @@ export function HeroSection() {
                   </div>
                 </motion.div>
               </AnimatePresence>
+              </div>
             </div>
           </motion.div>
         </div>

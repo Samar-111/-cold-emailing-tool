@@ -144,8 +144,8 @@ export default function SettingsPage() {
               guesses are labeled <em>Inferred</em> only when DNS MX checks pass.
             </p>
             <p>
-              Estimated cost per 1,000 founders: ~\$0 for public discovery and DNS MX lookups;
-              commercial mailbox verification at scale typically ranges ~\$3–\$10 per 1,000 checks
+              Estimated cost per 1,000 founders: ~$0 for public discovery and DNS MX lookups;
+              commercial mailbox verification at scale typically ranges ~$3–$10 per 1,000 checks
               (estimated; documented in <code>docs/EMAIL_VERIFICATION.md</code>).
             </p>
           </div>

@@ -21,6 +21,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
+import { AnimatedBackground } from "./background";
 import {
   AnimatedProgress,
   EASE_EDITORIAL,
@@ -144,10 +145,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen bg-[#FAF9F7] text-zinc-900">
+      <div className="relative flex min-h-screen bg-[#FAF9F7] text-zinc-900">
+        <AnimatedBackground variant="dashboard" fixed />
         {/* Desktop Sidebar */}
         <aside
-          className={`hidden shrink-0 border-r border-stone-200/90 bg-white transition-[width] duration-200 ease-out lg:flex lg:flex-col ${
+          className={`relative z-20 hidden shrink-0 border-r border-stone-200/90 bg-white/95 backdrop-blur-xs transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col ${
             collapsed ? "w-[68px]" : "w-60"
           }`}
         >
@@ -321,8 +323,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         {/* Main Content */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-stone-200/80 bg-[#FAF9F7]/90 px-4 backdrop-blur-md sm:px-8">
+        <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-transparent">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-stone-200/80 bg-[#FAF9F7]/80 px-4 backdrop-blur-md sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 onClick={() => setMobileOpen(true)}

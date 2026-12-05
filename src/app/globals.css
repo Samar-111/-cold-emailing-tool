@@ -21,6 +21,7 @@
 html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
+  scroll-behavior: smooth;
 }
 
 body {
@@ -34,6 +35,162 @@ body {
 .font-editorial {
   font-family: var(--font-serif);
   letter-spacing: -0.02em;
+}
+
+/* ============================================================
+   Continuous Ambient Background Keyframes (GPU Transform/Opacity)
+   ============================================================ */
+
+@keyframes fr-aurora-drift-1 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(4%, -3%, 0) scale(1.06) rotate(3deg);
+  }
+  66% {
+    transform: translate3d(-3%, 4%, 0) scale(0.97) rotate(-2deg);
+  }
+}
+
+@keyframes fr-aurora-drift-2 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(-5%, 3%, 0) scale(1.05) rotate(-4deg);
+  }
+  66% {
+    transform: translate3d(4%, -4%, 0) scale(0.96) rotate(2deg);
+  }
+}
+
+@keyframes fr-aurora-drift-3 {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(3%, 5%, 0) scale(1.08);
+    opacity: 0.78;
+  }
+}
+
+@keyframes fr-orb-float-a {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(24px, -28px, 0) scale(1.07);
+    opacity: 0.72;
+  }
+}
+
+@keyframes fr-orb-float-b {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(-26px, 22px, 0) scale(0.94);
+    opacity: 0.65;
+  }
+}
+
+@keyframes fr-particle-float {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(10px, -22px, 0);
+    opacity: 0.75;
+  }
+}
+
+@keyframes fr-gradient-border-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-aurora-1 {
+  animation: fr-aurora-drift-1 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-2 {
+  animation: fr-aurora-drift-2 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-3 {
+  animation: fr-aurora-drift-3 34s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-orb-a {
+  animation: fr-orb-float-a 19s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-orb-b {
+  animation: fr-orb-float-b 25s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-particle {
+  animation: fr-particle-float 16s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Restrained animated gradient border for hero preview & CTA cards */
+.fr-gradient-border {
+  background: linear-gradient(
+    120deg,
+    rgba(99, 102, 241, 0.24),
+    rgba(196, 181, 253, 0.32),
+    rgba(147, 197, 253, 0.24),
+    rgba(99, 102, 241, 0.24)
+  );
+  background-size: 240% 240%;
+  animation: fr-gradient-border-shift 14s ease infinite;
+}
+
+/* Ultra-subtle SVG noise grain texture */
+.fr-noise-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Pause ambient background motion when tab is hidden or user prefers reduced motion */
+html.fr-tab-hidden .animate-aurora-1,
+html.fr-tab-hidden .animate-aurora-2,
+html.fr-tab-hidden .animate-aurora-3,
+html.fr-tab-hidden .animate-orb-a,
+html.fr-tab-hidden .animate-orb-b,
+html.fr-tab-hidden .animate-particle,
+html.fr-tab-hidden .fr-gradient-border {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-aurora-1,
+  .animate-aurora-2,
+  .animate-aurora-3,
+  .animate-orb-a,
+  .animate-orb-b,
+  .animate-particle,
+  .fr-gradient-border {
+    animation: none !important;
+  }
 }
 
 /* Refined minimal scrollbars */
