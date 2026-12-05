@@ -8,11 +8,12 @@ FounderReach AI is an open-source, safety-first AI cold-outreach platform for di
 
 ## Core Features
 
-- **Dashboard Overview (`/`)**: Live profile completion, database counts, outreach pipeline chart, sector coverage chart, top recommended founders, and upcoming follow-up reminders.
-- **My Profile & Resume Onboarding (`/profile`)**: Drag-and-drop PDF/DOCX/TXT resume upload (local Python `pdfplumber`/`pypdf`/`python-docx` with Node `pdf-parse`/`mammoth` fallback) into an editable confirmation workflow. Pre-seeded with an editable demo profile (**Samar Anand**).
-- **Discover Founders (`/discover`)**: Search, multi-facet filter (industry, city, minimum match score, role relevance, email verification status), sort, paginate, save, or dismiss across **176 verified founders** from **90 Indian startups**.
+- **Public Homepage (`/`), Sign In (`/login`), & Onboarding (`/signup`)**: Editorial landing experience with interactive product previews, animated ambient backgrounds, local workspace login, and quick access to the pre-seeded demo profile (**Samar Anand**).
+- **Dashboard Overview (`/dashboard`)**: Live profile completion, database counts, outreach pipeline summary, top recommended founders, recently saved founders, and upcoming follow-up reminders.
+- **My Profile & Resume Onboarding (`/profile`)**: Drag-and-drop PDF/DOCX/TXT resume upload (local Python `pdfplumber`/`pypdf`/`python-docx` with Node `pdf-parse`/`mammoth` fallback) into an editable confirmation workflow.
+- **Discover Founders (`/discover`)**: Search, multi-facet filter (industry, city, minimum match score), sort, grid/list toggle, paginate, save, or dismiss across **176 founders** from **90 Indian startups**.
 - **Founder Profile & Match Explanation (`/founders/[id]`)**: Displays *"Why this founder is relevant to you"* with a 100-point breakdown (`Skill 30%`, `Domain 25%`, `Projects & Experience 20%`, `Role 15%`, `Location & Stage 10%` + TF-IDF cosine similarity), verified source links, and live DNS MX & syntax checking.
-- **Email Drafts Studio (`/drafts`)**: Split-pane editor with tone controls (`Concise`, `Technical`, `Founder Journey`), highlighted connection sentence, grounded `Facts Used` chips, word-count guide (80–130 words), copy-to-clipboard, `mailto:` handoff, and strictly gated own-email SMTP test preview.
+- **Email Drafts Studio (`/drafts`)**: 3-pane composition studio with tone controls (`Professional`, `Friendly`, `Direct`), highlighted connection sentence, grounded `Why this email feels personal` verification chips, word-count guide (80–130 words), copy-to-clipboard, `mailto:` handoff, and strictly gated own-email SMTP test preview.
 - **Outreach Tracker (`/tracker`)**: Manage outreach statuses (`Draft`, `Reviewed`, `Test Sent`, `Ready to Send`, `Contacted`, `Replied`, `Follow-up Needed`, `Not Interested`), notes, and follow-up dates.
 - **Startup Database Explorer (`/database`)**: Browse all 90+ Indian startups, view completeness scores and verification labels, add startups manually (with duplicate prevention), and import/export CSV datasets.
 - **Settings (`/settings`)**: Live inspection of local Ollama connection, SMTP test-send configuration, and dataset verification metrics.
