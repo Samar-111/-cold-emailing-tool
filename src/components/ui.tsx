@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { AnimatedCounter, EASE_EDITORIAL, SPRING_GENTLE } from "./motion";
 
 const AVATAR_TONES = [
   "bg-[#EEF2FF] text-[#3730A3] border-[#E0E7FF]",
@@ -22,9 +23,11 @@ function hashIndex(seed: string): number {
 export function FounderAvatar({
   name,
   size = "md",
+  className = "",
 }: {
   name: string;
   size?: "sm" | "md" | "lg";
+  className?: string;
 }) {
   const initials = name
     .split(/\s+/)
@@ -43,9 +46,9 @@ export function FounderAvatar({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center rounded-full border font-semibold tracking-tight ${dims} ${
+      className={`flex shrink-0 items-center justify-center rounded-full border font-semibold tracking-tight transition-transform duration-200 group-hover:scale-105 ${dims} ${
         AVATAR_TONES[hashIndex(name)]
-      }`}
+      } ${className}`}
     >
       {initials || "FR"}
     </div>
@@ -69,7 +72,7 @@ export function StartupMonogram({
 
   return (
     <div
-      className={`flex shrink-0 items-center justify-center border border-stone-200 bg-stone-100 font-semibold text-zinc-700 ${dims}`}
+      className={`flex shrink-0 items-center justify-center border border-stone-200 bg-stone-100 font-semibold text-zinc-700 transition-colors group-hover:border-stone-300 ${dims}`}
     >
       {letter}
     </div>
@@ -83,6 +86,7 @@ export function MatchRing({
   score: number;
   size?: number;
 }) {
+  const reduced = useReducedMotion();
   const strokeWidth = 3;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -92,7 +96,9 @@ export function MatchRing({
     score >= 80 ? "#4338CA" : score >= 65 ? "#059669" : "#D97706";
 
   return (
-    <div
+    <motion.div
+      whileHover={reduced ? undefined : { scale: 1.06 }}
+      transition={SPRING_GENTLE}
       className="relative inline-flex shrink-0 items-center justify-center"
       style={{ width: size, height: size }}
       title={`${score}% match score`}
@@ -115,14 +121,16 @@ export function MatchRing({
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 0.65, ease: "easeOut" }}
+          initial={reduced ? { strokeDashoffset: offset } : { strokeDashoffset: circumference }}
+          whileInView={{ strokeDashoffset: offset }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: reduced ? 0 : 0.85, ease: EASE_EDITORIAL }}
         />
       </svg>
-      <span className="absolute font-mono text-[11px] font-semibold tabular-nums text-zinc-900">
-        {score}
-      </span>
-    </div>
+      <AnimatedCounter
+        value={score}
+        className="absolute font-mono text-[11px] font-semibold text-zinc-900"
+      />
+    </motion.div>
   );
 }

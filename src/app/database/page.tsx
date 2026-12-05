@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   Search,
   Plus,
@@ -9,14 +10,21 @@ import {
   Upload,
   ExternalLink,
   X,
-  CheckCircle2,
-  AlertCircle,
   LayoutGrid,
   Table2,
   MapPin,
 } from "lucide-react";
 import { EmailStatusBadge } from "@/components/Badges";
 import { StartupMonogram } from "@/components/ui";
+import {
+  AnimatedProgress,
+  HoverCard,
+  MotionButton,
+  MotionModal,
+  MotionToast,
+  Reveal,
+  SPRING_SNAPPY,
+} from "@/components/motion";
 
 interface StartupRow {
   id: string;
@@ -139,118 +147,115 @@ export default function StartupDatabasePage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
-            Startup directory
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
-            {items.length} Indian startups curated with source URLs, completeness scores, and
-            transparent email verification labels.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-stone-200 bg-white p-0.5">
-            <button
-              onClick={() => setViewMode("table")}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                viewMode === "table" ? "bg-stone-100 text-zinc-900" : "text-zinc-500"
-              }`}
-            >
-              <Table2 className="h-3.5 w-3.5" /> Table
-            </button>
-            <button
-              onClick={() => setViewMode("cards")}
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium ${
-                viewMode === "cards" ? "bg-stone-100 text-zinc-900" : "text-zinc-500"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" /> Cards
-            </button>
+      <Reveal y={10}>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+              Startup directory
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              {items.length} Indian startups curated with source URLs, completeness scores, and
+              transparent email verification labels.
+            </p>
           </div>
-          <a
-            href="/api/startups/export"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
-          >
-            <Download className="h-3.5 w-3.5" /> Export CSV
-          </a>
-          <button
-            onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
-          >
-            <Upload className="h-3.5 w-3.5" /> Import CSV
-          </button>
-          <button
-            onClick={() => setAddOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
-          >
-            <Plus className="h-3.5 w-3.5" /> Add startup
-          </button>
-        </div>
-      </div>
 
-      {feedback && (
-        <div
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-800"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="h-4 w-4" />
-          ) : (
-            <AlertCircle className="h-4 w-4" />
-          )}
-          <span>{feedback.text}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative inline-flex rounded-xl border border-stone-200 bg-white p-0.5">
+              {(
+                [
+                  { id: "table", label: "Table", Icon: Table2 },
+                  { id: "cards", label: "Cards", Icon: LayoutGrid },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const active = viewMode === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => setViewMode(id)}
+                    className={`relative z-10 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active ? "text-zinc-900" : "text-zinc-500"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="db-view-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 -z-10 rounded-lg bg-stone-100"
+                      />
+                    )}
+                    <Icon className="h-3.5 w-3.5" /> {label}
+                  </button>
+                );
+              })}
+            </div>
+            <a
+              href="/api/startups/export"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+            >
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </a>
+            <MotionButton
+              onClick={() => setImportOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+            >
+              <Upload className="h-3.5 w-3.5" /> Import CSV
+            </MotionButton>
+            <MotionButton
+              onClick={() => setAddOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add startup
+            </MotionButton>
+          </div>
         </div>
-      )}
+      </Reveal>
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search startup, founder, or city..."
-            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
-          />
+      <MotionToast message={feedback} />
+
+      <Reveal delay={0.04} y={10}>
+        <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search startup, founder, or city..."
+              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2 pl-9 pr-3 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
+            />
+          </div>
+          <select
+            value={industry}
+            onChange={(e) => setIndustry(e.target.value)}
+            className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
+          >
+            <option value="All">Industry: All</option>
+            {industries.map((ind) => (
+              <option key={ind} value={ind}>
+                {ind}
+              </option>
+            ))}
+          </select>
+          <select
+            value={verification}
+            onChange={(e) => setVerification(e.target.value)}
+            className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
+          >
+            <option value="All">Email Verification: All</option>
+            <option value="Publicly listed">Publicly listed</option>
+            <option value="Inferred">Inferred</option>
+            <option value="Unknown">Unknown</option>
+          </select>
         </div>
-        <select
-          value={industry}
-          onChange={(e) => setIndustry(e.target.value)}
-          className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
-        >
-          <option value="All">Industry: All</option>
-          {industries.map((ind) => (
-            <option key={ind} value={ind}>
-              {ind}
-            </option>
-          ))}
-        </select>
-        <select
-          value={verification}
-          onChange={(e) => setVerification(e.target.value)}
-          className="rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs font-medium text-zinc-700"
-        >
-          <option value="All">Email Verification: All</option>
-          <option value="Publicly listed">Publicly listed</option>
-          <option value="Inferred">Inferred</option>
-          <option value="Unknown">Unknown</option>
-        </select>
-      </div>
+      </Reveal>
 
-      {/* Table or Card View */}
       {loading ? (
         <div className="h-72 animate-pulse rounded-2xl bg-stone-200/60" />
       ) : viewMode === "cards" ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {items.map((s) => (
-            <div
+            <HoverCard
               key={s.id}
-              className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs transition-all hover:border-stone-300 hover:shadow-sm"
+              className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs transition-[border-color,box-shadow] hover:border-stone-300 hover:shadow-md"
             >
               <div>
                 <div className="flex items-start justify-between gap-3">
@@ -303,7 +308,7 @@ export default function StartupDatabasePage() {
                   </a>
                 )}
               </div>
-            </div>
+            </HoverCard>
           ))}
         </div>
       ) : (
@@ -321,7 +326,7 @@ export default function StartupDatabasePage() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {items.map((s) => (
-                  <tr key={s.id} className="hover:bg-[#FAF9F7]/70">
+                  <tr key={s.id} className="transition-colors hover:bg-[#FAF9F7]/70">
                     <td className="px-5 py-4 align-top max-w-xs">
                       <div className="flex items-center gap-2.5">
                         <StartupMonogram name={s.name} size="sm" />
@@ -354,13 +359,10 @@ export default function StartupDatabasePage() {
                       ))}
                     </td>
                     <td className="px-5 py-4 align-top w-32">
-                      <div className="font-mono text-[11px] text-zinc-600">{s.completeness}%</div>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
-                        <div
-                          className="h-full rounded-full bg-indigo-600"
-                          style={{ width: `${s.completeness}%` }}
-                        />
+                      <div className="mb-1 font-mono text-[11px] text-zinc-600">
+                        {s.completeness}%
                       </div>
+                      <AnimatedProgress percent={s.completeness} />
                     </td>
                     <td className="px-5 py-4 align-top space-y-1">
                       <a
@@ -392,171 +394,162 @@ export default function StartupDatabasePage() {
         </div>
       )}
 
-      {/* Add Startup Modal */}
-      {addOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-zinc-900">
-                Add verified startup & founder
-              </h3>
-              <button onClick={() => setAddOpen(false)} className="text-zinc-400">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <form onSubmit={handleAddStartup} className="mt-4 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  required
-                  placeholder="Company Name *"
-                  value={addForm.name}
-                  onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Industry *"
-                  value={addForm.industry}
-                  onChange={(e) => setAddForm({ ...addForm, industry: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Headquarters *"
-                  value={addForm.headquarters}
-                  onChange={(e) => setAddForm({ ...addForm, headquarters: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  placeholder="Website (https://...)"
-                  value={addForm.website}
-                  onChange={(e) => setAddForm({ ...addForm, website: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-              </div>
-              <input
-                required
-                placeholder="Source URL *"
-                value={addForm.sourceUrl}
-                onChange={(e) => setAddForm({ ...addForm, sourceUrl: e.target.value })}
-                className="w-full rounded-xl border border-stone-200 px-3 py-2"
-              />
-              <textarea
-                required
-                rows={2}
-                placeholder="Description (min 10 chars) *"
-                value={addForm.description}
-                onChange={(e) => setAddForm({ ...addForm, description: e.target.value })}
-                className="w-full rounded-xl border border-stone-200 px-3 py-2"
-              />
-              <div className="grid grid-cols-2 gap-3 border-t border-stone-100 pt-2">
-                <input
-                  required
-                  placeholder="Founder Name *"
-                  value={addForm.founderName}
-                  onChange={(e) => setAddForm({ ...addForm, founderName: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  required
-                  placeholder="Designation *"
-                  value={addForm.founderDesignation}
-                  onChange={(e) =>
-                    setAddForm({ ...addForm, founderDesignation: e.target.value })
-                  }
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  placeholder="LinkedIn URL"
-                  value={addForm.founderLinkedin}
-                  onChange={(e) => setAddForm({ ...addForm, founderLinkedin: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-                <input
-                  placeholder="Public Email (optional)"
-                  value={addForm.founderEmail}
-                  onChange={(e) => setAddForm({ ...addForm, founderEmail: e.target.value })}
-                  className="rounded-xl border border-stone-200 px-3 py-2"
-                />
-              </div>
-              <textarea
-                required
-                rows={2}
-                placeholder="Founder Background *"
-                value={addForm.founderBackground}
-                onChange={(e) => setAddForm({ ...addForm, founderBackground: e.target.value })}
-                className="w-full rounded-xl border border-stone-200 px-3 py-2"
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddOpen(false)}
-                  className="rounded-xl border border-stone-200 px-4 py-2 font-medium text-zinc-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-zinc-900 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
-                >
-                  Save record
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Animated Modals */}
+      <MotionModal open={addOpen} onClose={() => setAddOpen(false)} maxWidth="max-w-xl">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-zinc-900">
+            Add verified startup & founder
+          </h3>
+          <button onClick={() => setAddOpen(false)} className="text-zinc-400">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
+        <form onSubmit={handleAddStartup} className="mt-4 space-y-3 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              required
+              placeholder="Company Name *"
+              value={addForm.name}
+              onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              required
+              placeholder="Industry *"
+              value={addForm.industry}
+              onChange={(e) => setAddForm({ ...addForm, industry: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              required
+              placeholder="Headquarters *"
+              value={addForm.headquarters}
+              onChange={(e) => setAddForm({ ...addForm, headquarters: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              placeholder="Website (https://...)"
+              value={addForm.website}
+              onChange={(e) => setAddForm({ ...addForm, website: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+          </div>
+          <input
+            required
+            placeholder="Source URL *"
+            value={addForm.sourceUrl}
+            onChange={(e) => setAddForm({ ...addForm, sourceUrl: e.target.value })}
+            className="w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+          <textarea
+            required
+            rows={2}
+            placeholder="Description (min 10 chars) *"
+            value={addForm.description}
+            onChange={(e) => setAddForm({ ...addForm, description: e.target.value })}
+            className="w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+          <div className="grid grid-cols-2 gap-3 border-t border-stone-100 pt-2">
+            <input
+              required
+              placeholder="Founder Name *"
+              value={addForm.founderName}
+              onChange={(e) => setAddForm({ ...addForm, founderName: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              required
+              placeholder="Designation *"
+              value={addForm.founderDesignation}
+              onChange={(e) =>
+                setAddForm({ ...addForm, founderDesignation: e.target.value })
+              }
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              placeholder="LinkedIn URL"
+              value={addForm.founderLinkedin}
+              onChange={(e) => setAddForm({ ...addForm, founderLinkedin: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+            <input
+              placeholder="Public Email (optional)"
+              value={addForm.founderEmail}
+              onChange={(e) => setAddForm({ ...addForm, founderEmail: e.target.value })}
+              className="rounded-xl border border-stone-200 px-3 py-2"
+            />
+          </div>
+          <textarea
+            required
+            rows={2}
+            placeholder="Founder Background *"
+            value={addForm.founderBackground}
+            onChange={(e) => setAddForm({ ...addForm, founderBackground: e.target.value })}
+            className="w-full rounded-xl border border-stone-200 px-3 py-2"
+          />
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setAddOpen(false)}
+              className="rounded-xl border border-stone-200 px-4 py-2 font-medium text-zinc-700"
+            >
+              Cancel
+            </button>
+            <MotionButton
+              type="submit"
+              className="rounded-xl bg-zinc-900 px-4 py-2 font-semibold text-white hover:bg-indigo-700"
+            >
+              Save record
+            </MotionButton>
+          </div>
+        </form>
+      </MotionModal>
 
-      {/* Import CSV Modal */}
-      {importOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-zinc-900">Import startups CSV</h3>
-              <button onClick={() => setImportOpen(false)} className="text-zinc-400">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Required headers: <code>startup_name,industry,headquarters,founder_name</code>.
-            </p>
-            <form onSubmit={handleImportCsv} className="mt-3 space-y-3">
-              <input
-                type="file"
-                accept=".csv"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (file) setCsvText(await file.text());
-                }}
-                className="block w-full text-xs text-zinc-600"
-              />
-              <textarea
-                rows={6}
-                required
-                value={csvText}
-                onChange={(e) => setCsvText(e.target.value)}
-                placeholder="Paste CSV text or select a .csv file..."
-                className="w-full rounded-xl border border-stone-200 p-2.5 font-mono text-xs"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setImportOpen(false)}
-                  className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-medium text-zinc-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-                >
-                  Import CSV
-                </button>
-              </div>
-            </form>
-          </div>
+      <MotionModal open={importOpen} onClose={() => setImportOpen(false)} maxWidth="max-w-lg">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-zinc-900">Import startups CSV</h3>
+          <button onClick={() => setImportOpen(false)} className="text-zinc-400">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      )}
+        <p className="mt-1 text-xs text-zinc-500">
+          Required headers: <code>startup_name,industry,headquarters,founder_name</code>.
+        </p>
+        <form onSubmit={handleImportCsv} className="mt-3 space-y-3">
+          <input
+            type="file"
+            accept=".csv"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (file) setCsvText(await file.text());
+            }}
+            className="block w-full text-xs text-zinc-600"
+          />
+          <textarea
+            rows={6}
+            required
+            value={csvText}
+            onChange={(e) => setCsvText(e.target.value)}
+            placeholder="Paste CSV text or select a .csv file..."
+            className="w-full rounded-xl border border-stone-200 p-2.5 font-mono text-xs"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setImportOpen(false)}
+              className="rounded-xl border border-stone-200 px-4 py-2 text-xs font-medium text-zinc-700"
+            >
+              Cancel
+            </button>
+            <MotionButton
+              type="submit"
+              className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              Import CSV
+            </MotionButton>
+          </div>
+        </form>
+      </MotionModal>
     </div>
   );
 }

@@ -8,13 +8,19 @@ import {
   Plus,
   Trash2,
   Sparkles,
-  AlertCircle,
   ArrowRight,
   ArrowLeft,
   Save,
   FileText,
 } from "lucide-react";
 import type { ParsedResumeData } from "@/lib/types";
+import {
+  EASE_EDITORIAL,
+  MotionButton,
+  MotionToast,
+  Reveal,
+  SPRING_SNAPPY,
+} from "@/components/motion";
 
 interface ProfileFormState {
   fullName: string;
@@ -114,6 +120,7 @@ const SUGGESTED_LOCATIONS = [
 
 export default function ProfileOnboardingPage() {
   const [step, setStep] = useState(1);
+  const [direction, setDirection] = useState(1);
   const [form, setForm] = useState<ProfileFormState | null>(null);
   const [completion, setCompletion] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -177,6 +184,11 @@ export default function ProfileOnboardingPage() {
       })
       .catch(() => setLoading(false));
   }, []);
+
+  function goToStep(nextStep: number) {
+    setDirection(nextStep >= step ? 1 : -1);
+    setStep(nextStep);
+  }
 
   async function handleResumeUpload(file: File) {
     setParsing(true);
@@ -262,7 +274,7 @@ export default function ProfileOnboardingPage() {
           : Array.from(new Set([...form.preferredRoles, ...p.preferredRoles])),
     });
     setParsedPreview(null);
-    setStep(2);
+    goToStep(2);
   }
 
   function toggleArrayChip(
@@ -318,29 +330,31 @@ export default function ProfileOnboardingPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-7">
-      {/* Header & Progress Bar */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
-            Build your profile
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
-            Step {step} of {STEPS.length} — {STEPS[step - 1].title}. Your profile drives every
-            match explanation and introduction.
-          </p>
+      <Reveal y={10}>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+              Build your profile
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Step {step} of {STEPS.length} — {STEPS[step - 1].title}. Your profile drives every
+              match explanation and introduction.
+            </p>
+          </div>
+          <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700">
+            Saved completeness:{" "}
+            <span className="font-mono font-semibold text-indigo-700">{completion}%</span>
+          </div>
         </div>
-        <div className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700">
-          Saved completeness:{" "}
-          <span className="font-mono font-semibold text-indigo-700">{completion}%</span>
-        </div>
-      </div>
+      </Reveal>
 
-      {/* Stepper */}
+      {/* Animated Progress Stepper */}
       <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-xs">
         <div className="h-1 w-full overflow-hidden rounded-full bg-stone-100">
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
+          <motion.div
+            className="h-full rounded-full bg-indigo-600"
+            animate={{ width: `${progressPct}%` }}
+            transition={{ duration: 0.35, ease: EASE_EDITORIAL }}
           />
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -351,51 +365,44 @@ export default function ProfileOnboardingPage() {
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setStep(s.id)}
-                className={`rounded-xl px-2.5 py-2 text-left text-xs transition-all ${
+                onClick={() => goToStep(s.id)}
+                className={`relative rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
                   active
-                    ? "bg-indigo-50 text-indigo-800 ring-1 ring-indigo-200"
+                    ? "text-indigo-800"
                     : done
                     ? "bg-[#FAF9F7] text-zinc-800 hover:bg-stone-100"
                     : "text-zinc-400 hover:bg-stone-50 hover:text-zinc-600"
                 }`}
               >
-                <div className="font-mono text-[10px]">0{s.id}</div>
-                <div className="truncate font-medium">{s.short}</div>
+                {active && (
+                  <motion.span
+                    layoutId="onboarding-step-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-xl bg-indigo-50 ring-1 ring-indigo-200"
+                  />
+                )}
+                <div className="relative z-10 font-mono text-[10px]">0{s.id}</div>
+                <div className="relative z-10 truncate font-medium">{s.short}</div>
               </button>
             );
           })}
         </div>
       </div>
 
-      {feedback && (
-        <div
-          className={`flex items-start gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium ${
-            feedback.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-rose-200 bg-rose-50 text-rose-800"
-          }`}
-        >
-          {feedback.type === "success" ? (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          ) : (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          )}
-          <span>{feedback.text}</span>
-        </div>
-      )}
+      <MotionToast message={feedback} />
 
-      {/* Guided Step Content */}
-      <AnimatePresence mode="wait">
+      {/* Direction-Aware Horizontal Step Transitions */}
+      <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={step}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2 }}
+          custom={direction}
+          initial={{ opacity: 0, x: direction * 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: direction * -24 }}
+          transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
           className="rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs sm:p-8"
         >
-          {/* STEP 1: Upload Resume */}
+          {/* STEP 1 */}
           {step === 1 && (
             <div className="space-y-6">
               <div>
@@ -408,7 +415,9 @@ export default function ProfileOnboardingPage() {
                 </p>
               </div>
 
-              <label
+              <motion.label
+                animate={{ scale: dragActive ? 1.015 : 1 }}
+                transition={SPRING_SNAPPY}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragActive(true);
@@ -420,15 +429,19 @@ export default function ProfileOnboardingPage() {
                   const f = e.dataTransfer.files?.[0];
                   if (f) handleResumeUpload(f);
                 }}
-                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-all ${
+                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
                   dragActive
                     ? "border-indigo-500 bg-indigo-50/50"
                     : "border-stone-300 bg-[#FAF9F7] hover:border-indigo-300 hover:bg-indigo-50/20"
                 }`}
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-xs">
+                <motion.div
+                  animate={parsing ? { y: [-2, 2, -2] } : { y: 0 }}
+                  transition={parsing ? { repeat: Infinity, duration: 1 } : undefined}
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-xs"
+                >
                   <UploadCloud className="h-6 w-6 text-indigo-700" />
-                </div>
+                </motion.div>
                 <span className="mt-3 text-sm font-semibold text-zinc-900">
                   {parsing ? "Reading your resume..." : "Drop your resume here, or click to browse"}
                 </span>
@@ -449,72 +462,79 @@ export default function ProfileOnboardingPage() {
                     if (file) handleResumeUpload(file);
                   }}
                 />
-              </label>
+              </motion.label>
 
-              {parsedPreview && (
-                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-4">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
-                      <Sparkles className="h-4 w-4 text-indigo-700" />
-                      What FounderReach read from {parsedPreview.fileName}
+              <AnimatePresence>
+                {parsedPreview && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-4"
+                  >
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
+                        <Sparkles className="h-4 w-4 text-indigo-700" />
+                        What FounderReach read from {parsedPreview.fileName}
+                      </div>
+                      <div className="flex gap-2">
+                        <MotionButton
+                          type="button"
+                          onClick={() => applyParsedResume("merge")}
+                          className="rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                        >
+                          Merge & Continue →
+                        </MotionButton>
+                        <MotionButton
+                          type="button"
+                          onClick={() => applyParsedResume("replace")}
+                          className="rounded-xl border border-indigo-300 bg-white px-3.5 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
+                        >
+                          Replace Profile →
+                        </MotionButton>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => applyParsedResume("merge")}
-                        className="rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-                      >
-                        Merge & Continue →
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applyParsedResume("replace")}
-                        className="rounded-xl border border-indigo-300 bg-white px-3.5 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
-                      >
-                        Replace Profile →
-                      </button>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
-                    <div className="rounded-xl border border-indigo-100 bg-white p-3">
-                      <div className="font-semibold text-zinc-800">Identity</div>
-                      <div className="mt-1 text-zinc-600">
-                        {parsedPreview.parsed.fullName || "Not detected"}
+                    <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
+                      <div className="rounded-xl border border-indigo-100 bg-white p-3">
+                        <div className="font-semibold text-zinc-800">Identity</div>
+                        <div className="mt-1 text-zinc-600">
+                          {parsedPreview.parsed.fullName || "Not detected"}
+                        </div>
+                        <div className="text-zinc-500">
+                          {parsedPreview.parsed.educations[0]?.institution || "Education not listed"}
+                        </div>
                       </div>
-                      <div className="text-zinc-500">
-                        {parsedPreview.parsed.educations[0]?.institution || "Education not listed"}
+                      <div className="rounded-xl border border-indigo-100 bg-white p-3">
+                        <div className="font-semibold text-zinc-800">
+                          Skills ({parsedPreview.parsed.skills.length})
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {parsedPreview.parsed.skills.slice(0, 8).map((s) => (
+                            <span
+                              key={s.name}
+                              className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
+                            >
+                              {s.name}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="rounded-xl border border-indigo-100 bg-white p-3">
+                        <div className="font-semibold text-zinc-800">Projects & Experience</div>
+                        <div className="mt-1 text-zinc-600">
+                          {parsedPreview.parsed.projects.length} projects ·{" "}
+                          {parsedPreview.parsed.experiences.length} experiences
+                        </div>
                       </div>
                     </div>
-                    <div className="rounded-xl border border-indigo-100 bg-white p-3">
-                      <div className="font-semibold text-zinc-800">
-                        Skills ({parsedPreview.parsed.skills.length})
-                      </div>
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {parsedPreview.parsed.skills.slice(0, 8).map((s) => (
-                          <span
-                            key={s.name}
-                            className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
-                          >
-                            {s.name}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-indigo-100 bg-white p-3">
-                      <div className="font-semibold text-zinc-800">Projects & Experience</div>
-                      <div className="mt-1 text-zinc-600">
-                        {parsedPreview.parsed.projects.length} projects ·{" "}
-                        {parsedPreview.parsed.experiences.length} experiences
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
 
-          {/* STEP 2: Confirm Personal Details & Education */}
+          {/* STEP 2 */}
           {step === 2 && (
             <div className="space-y-6">
               <div>
@@ -592,7 +612,6 @@ export default function ProfileOnboardingPage() {
                 />
               </div>
 
-              {/* Education */}
               <div className="border-t border-stone-100 pt-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-zinc-900">Education</h3>
@@ -686,7 +705,7 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* STEP 3: Review Skills, Experience & Projects */}
+          {/* STEP 3 */}
           {step === 3 && (
             <div className="space-y-6">
               <div>
@@ -699,13 +718,10 @@ export default function ProfileOnboardingPage() {
                 </p>
               </div>
 
-              {/* Skills */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-zinc-900">
-                    Technical skills ({form.skills.length})
-                  </h3>
-                </div>
+                <h3 className="text-sm font-semibold text-zinc-900">
+                  Technical skills ({form.skills.length})
+                </h3>
                 <div className="flex gap-2">
                   <input
                     value={newSkill}
@@ -728,7 +744,7 @@ export default function ProfileOnboardingPage() {
                     placeholder="Add a skill (e.g. PyTorch, Go, Kubernetes)"
                     className="flex-1 rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
-                  <button
+                  <MotionButton
                     type="button"
                     onClick={() => {
                       if (newSkill.trim()) {
@@ -745,33 +761,39 @@ export default function ProfileOnboardingPage() {
                     className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-700"
                   >
                     Add skill
-                  </button>
+                  </MotionButton>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {form.skills.map((s, idx) => (
-                    <span
-                      key={`${s.name}-${idx}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/70 px-3 py-1 text-xs font-medium text-indigo-800"
-                    >
-                      {s.name}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            skills: form.skills.filter((_, i) => i !== idx),
-                          })
-                        }
-                        className="text-indigo-400 hover:text-indigo-900"
+                <motion.div layout className="flex flex-wrap gap-1.5">
+                  <AnimatePresence mode="popLayout">
+                    {form.skills.map((s, idx) => (
+                      <motion.span
+                        layout
+                        key={s.name}
+                        initial={{ opacity: 0, scale: 0.88 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.85 }}
+                        transition={{ duration: 0.16, delay: Math.min(idx * 0.015, 0.2) }}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200/80 bg-indigo-50/70 px-3 py-1 text-xs font-medium text-indigo-800"
                       >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
+                        {s.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setForm({
+                              ...form,
+                              skills: form.skills.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="text-indigo-400 hover:text-indigo-900"
+                        >
+                          ×
+                        </button>
+                      </motion.span>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
               </div>
 
-              {/* Experience & Projects */}
               <div className="grid grid-cols-1 gap-6 border-t border-stone-100 pt-5 md:grid-cols-2">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -931,7 +953,7 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* STEP 4: Career Interests & Preferred Roles */}
+          {/* STEP 4 */}
           {step === 4 && (
             <div className="space-y-6">
               <div>
@@ -952,11 +974,12 @@ export default function ProfileOnboardingPage() {
                     (item) => {
                       const active = form.careerInterests.includes(item);
                       return (
-                        <button
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
                           key={item}
                           type="button"
                           onClick={() => toggleArrayChip("careerInterests", item)}
-                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                             active
                               ? "border-indigo-300 bg-indigo-50 text-indigo-800"
                               : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
@@ -964,7 +987,7 @@ export default function ProfileOnboardingPage() {
                         >
                           {active ? "✓ " : "+ "}
                           {item}
-                        </button>
+                        </motion.button>
                       );
                     }
                   )}
@@ -1000,11 +1023,12 @@ export default function ProfileOnboardingPage() {
                   {Array.from(new Set([...SUGGESTED_ROLES, ...form.preferredRoles])).map((role) => {
                     const active = form.preferredRoles.includes(role);
                     return (
-                      <button
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
                         key={role}
                         type="button"
                         onClick={() => toggleArrayChip("preferredRoles", role)}
-                        className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                        className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                           active
                             ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                             : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
@@ -1012,7 +1036,7 @@ export default function ProfileOnboardingPage() {
                       >
                         {active ? "✓ " : "+ "}
                         {role}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1020,7 +1044,7 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* STEP 5: Preferred Startup Industries & Locations */}
+          {/* STEP 5 */}
           {step === 5 && (
             <div className="space-y-6">
               <div>
@@ -1040,11 +1064,12 @@ export default function ProfileOnboardingPage() {
                   {STARTUP_INDUSTRIES.map((ind) => {
                     const active = form.preferredDomains.includes(ind);
                     return (
-                      <button
+                      <motion.button
+                        whileTap={{ scale: 0.97 }}
                         key={ind}
                         type="button"
                         onClick={() => toggleArrayChip("preferredDomains", ind)}
-                        className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-medium transition-all ${
+                        className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors ${
                           active
                             ? "border-indigo-300 bg-indigo-50/70 text-indigo-900"
                             : "border-stone-200 bg-[#FAF9F7] text-zinc-700 hover:border-stone-300"
@@ -1052,7 +1077,7 @@ export default function ProfileOnboardingPage() {
                       >
                         <span>{ind}</span>
                         {active && <CheckCircle2 className="h-4 w-4 text-indigo-700" />}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1067,11 +1092,12 @@ export default function ProfileOnboardingPage() {
                     (loc) => {
                       const active = form.preferredLocations.includes(loc);
                       return (
-                        <button
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
                           key={loc}
                           type="button"
                           onClick={() => toggleArrayChip("preferredLocations", loc)}
-                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                             active
                               ? "border-indigo-300 bg-indigo-50 text-indigo-800"
                               : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
@@ -1079,7 +1105,7 @@ export default function ProfileOnboardingPage() {
                         >
                           {active ? "✓ " : "+ "}
                           {loc}
-                        </button>
+                        </motion.button>
                       );
                     }
                   )}
@@ -1088,7 +1114,7 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* STEP 6: Review Your Profile */}
+          {/* STEP 6 */}
           {step === 6 && (
             <div className="space-y-6">
               <div>
@@ -1164,28 +1190,27 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* Step Footer Navigation */}
           <div className="mt-8 flex items-center justify-between border-t border-stone-100 pt-5">
-            <button
+            <MotionButton
               type="button"
               disabled={step === 1}
-              onClick={() => setStep((s) => Math.max(1, s - 1))}
+              onClick={() => goToStep(Math.max(1, step - 1))}
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50 disabled:opacity-40"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back
-            </button>
+            </MotionButton>
 
             <div className="flex items-center gap-2.5">
               {step < STEPS.length ? (
-                <button
+                <MotionButton
                   type="button"
-                  onClick={() => setStep((s) => Math.min(STEPS.length, s + 1))}
+                  onClick={() => goToStep(Math.min(STEPS.length, step + 1))}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
                 >
                   Continue <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </MotionButton>
               ) : (
-                <button
+                <MotionButton
                   type="button"
                   onClick={handleSaveProfile}
                   disabled={saving}
@@ -1193,7 +1218,7 @@ export default function ProfileOnboardingPage() {
                 >
                   <Save className="h-4 w-4" />
                   {saving ? "Saving & recomputing..." : "Save profile & update matches"}
-                </button>
+                </MotionButton>
               )}
             </div>
           </div>

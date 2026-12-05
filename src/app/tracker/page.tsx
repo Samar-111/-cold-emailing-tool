@@ -2,10 +2,18 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion } from "framer-motion";
 import { Search, Kanban, Table2, Calendar, Check } from "lucide-react";
 import { OUTREACH_STATUSES } from "@/lib/types";
 import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
 import { FounderAvatar, StartupMonogram } from "@/components/ui";
+import {
+  AnimatedCounter,
+  EASE_EDITORIAL,
+  Reveal,
+  SPRING_GENTLE,
+  SPRING_SNAPPY,
+} from "@/components/motion";
 
 interface OutreachRow {
   id: string;
@@ -70,6 +78,12 @@ export default function OutreachTrackerPage() {
     id: string,
     patch: { status?: string; notes?: string; followUpDate?: string | null }
   ) {
+    // Optimistically move card smoothly in UI before server confirmation
+    if (patch.status) {
+      setItems((prev) =>
+        prev.map((row) => (row.id === id ? { ...row, status: patch.status! } : row))
+      );
+    }
     setSavingId(id);
     try {
       const res = await fetch(`/api/outreach/${id}`, {
@@ -89,82 +103,99 @@ export default function OutreachTrackerPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
-            Outreach pipeline
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
-            Track drafts, manual outreach status, replies, and follow-ups. No real founder emails
-            are sent automatically.
-          </p>
-        </div>
+      <Reveal y={10}>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+              Outreach pipeline
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Track drafts, manual outreach status, replies, and follow-ups. No real founder
+              emails are sent automatically.
+            </p>
+          </div>
 
-        <div className="inline-flex self-start rounded-xl border border-stone-200 bg-white p-0.5 sm:self-auto">
-          <button
-            onClick={() => setViewMode("pipeline")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              viewMode === "pipeline"
-                ? "bg-stone-100 text-zinc-900"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            <Kanban className="h-3.5 w-3.5" /> Pipeline
-          </button>
-          <button
-            onClick={() => setViewMode("table")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-              viewMode === "table"
-                ? "bg-stone-100 text-zinc-900"
-                : "text-zinc-500 hover:text-zinc-800"
-            }`}
-          >
-            <Table2 className="h-3.5 w-3.5" /> Table
-          </button>
+          <div className="relative inline-flex self-start rounded-xl border border-stone-200 bg-white p-0.5 sm:self-auto">
+            {(
+              [
+                { id: "pipeline", label: "Pipeline", Icon: Kanban },
+                { id: "table", label: "Table", Icon: Table2 },
+              ] as const
+            ).map(({ id, label, Icon }) => {
+              const active = viewMode === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setViewMode(id)}
+                  className={`relative z-10 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-800"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="tracker-view-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 -z-10 rounded-lg bg-stone-100"
+                    />
+                  )}
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </Reveal>
 
-      {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs md:flex-row md:items-center md:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search founder, company, subject, or notes..."
-            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2 pl-9 pr-3 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-          />
-        </div>
+      <Reveal delay={0.04} y={10}>
+        <div className="flex flex-col gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs md:flex-row md:items-center md:justify-between">
+          <div className="relative flex-1 max-w-md">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search founder, company, subject, or notes..."
+              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F7] py-2 pl-9 pr-3 text-xs transition-all focus:border-indigo-400 focus:bg-white focus:outline-none"
+            />
+          </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {stats
-            .filter((s) => s.count > 0 || ["Draft", "Reviewed", "Contacted", "Replied"].includes(s.status))
-            .map((st) => (
-              <button
-                key={st.status}
-                onClick={() => {
-                  if (viewMode === "table") {
-                    setStatusFilter(statusFilter === st.status ? "All" : st.status);
-                  }
-                }}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  viewMode === "table" && statusFilter === st.status
-                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                    : "border-stone-200 bg-[#FAF9F7] text-zinc-600"
-                }`}
-              >
-                {st.status}{" "}
-                <span className="ml-0.5 font-mono text-zinc-900">{st.count}</span>
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-1.5">
+            {stats
+              .filter(
+                (s) =>
+                  s.count > 0 || ["Draft", "Reviewed", "Contacted", "Replied"].includes(s.status)
+              )
+              .map((st) => (
+                <button
+                  key={st.status}
+                  onClick={() => {
+                    if (viewMode === "table") {
+                      setStatusFilter(statusFilter === st.status ? "All" : st.status);
+                    }
+                  }}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    viewMode === "table" && statusFilter === st.status
+                      ? "border-indigo-200 bg-indigo-50 text-indigo-700"
+                      : "border-stone-200 bg-[#FAF9F7] text-zinc-600"
+                  }`}
+                >
+                  {st.status}{" "}
+                  <span className="ml-0.5 font-mono text-zinc-900">
+                    <AnimatedCounter value={st.count} />
+                  </span>
+                </button>
+              ))}
+          </div>
         </div>
-      </div>
+      </Reveal>
 
       {loading ? (
         <div className="h-72 animate-pulse rounded-2xl bg-stone-200/60" />
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs"
+        >
           <Kanban className="mx-auto h-7 w-7 text-zinc-400" />
           <h2 className="font-editorial mt-4 text-2xl font-medium text-zinc-900">
             No conversations tracked yet
@@ -178,10 +209,9 @@ export default function OutreachTrackerPage() {
           >
             Discover founders
           </Link>
-        </div>
+        </motion.div>
       ) : viewMode === "pipeline" ? (
-        /* Horizontal Visual Pipeline */
-        <div className="flex gap-4 overflow-x-auto pb-4">
+        <motion.div layout className="flex gap-4 overflow-x-auto pb-4">
           {PIPELINE_COLUMNS.map((col) => {
             const colItems = items.filter((i) => i.status === col);
             return (
@@ -197,82 +227,100 @@ export default function OutreachTrackerPage() {
                 </div>
 
                 <div className="space-y-2.5">
-                  {colItems.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-stone-300/80 py-8 text-center text-[11px] text-zinc-400">
-                      Empty stage
-                    </div>
-                  ) : (
-                    colItems.map((row) => (
-                      <div
-                        key={row.id}
-                        className="rounded-xl border border-stone-200/90 bg-white p-3.5 shadow-xs transition-all hover:border-stone-300 hover:shadow-sm space-y-2.5"
+                  <AnimatePresence mode="popLayout">
+                    {colItems.length === 0 ? (
+                      <motion.div
+                        key="empty"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        className="rounded-xl border border-dashed border-stone-300/80 py-8 text-center text-[11px] text-zinc-400"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <FounderAvatar name={row.founderName} size="sm" />
-                            <div className="min-w-0">
-                              <Link
-                                href={`/founders/${row.founderId}`}
-                                className="block truncate text-xs font-semibold text-zinc-900 hover:text-indigo-700"
-                              >
-                                {row.founderName}
-                              </Link>
-                              <div className="flex items-center gap-1 text-[11px] text-zinc-500">
-                                <StartupMonogram name={row.companyName} size="xs" />
-                                <span className="truncate">{row.companyName}</span>
+                        Empty stage
+                      </motion.div>
+                    ) : (
+                      colItems.map((row) => (
+                        <motion.div
+                          key={row.id}
+                          layout
+                          layoutId={`outreach-card-${row.id}`}
+                          initial={{ opacity: 0, scale: 0.96 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          whileHover={{ y: -2 }}
+                          transition={SPRING_GENTLE}
+                          className="rounded-xl border border-stone-200/90 bg-white p-3.5 shadow-xs transition-shadow hover:border-stone-300 hover:shadow-sm space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FounderAvatar name={row.founderName} size="sm" />
+                              <div className="min-w-0">
+                                <Link
+                                  href={`/founders/${row.founderId}`}
+                                  className="block truncate text-xs font-semibold text-zinc-900 hover:text-indigo-700"
+                                >
+                                  {row.founderName}
+                                </Link>
+                                <div className="flex items-center gap-1 text-[11px] text-zinc-500">
+                                  <StartupMonogram name={row.companyName} size="xs" />
+                                  <span className="truncate">{row.companyName}</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <span className="font-mono text-[10px] font-semibold text-indigo-700">
-                            {row.matchScore}%
-                          </span>
-                        </div>
-
-                        <p className="line-clamp-2 text-[11px] font-medium text-zinc-700">
-                          {row.subject}
-                        </p>
-
-                        <div className="flex items-center justify-between text-[10px] text-zinc-400">
-                          <span>Updated {new Date(row.updatedAt).toLocaleDateString()}</span>
-                          {row.followUpDate && (
-                            <span className="inline-flex items-center gap-0.5 text-amber-700">
-                              <Calendar className="h-2.5 w-2.5" />
-                              {new Date(row.followUpDate).toLocaleDateString()}
+                            <span className="font-mono text-[10px] font-semibold text-indigo-700">
+                              {row.matchScore}%
                             </span>
-                          )}
-                        </div>
+                          </div>
 
-                        <div className="flex items-center justify-between gap-2 border-t border-stone-100 pt-2">
-                          <select
-                            value={row.status}
-                            disabled={savingId === row.id}
-                            onChange={(e) => updateRecord(row.id, { status: e.target.value })}
-                            className="flex-1 rounded-lg border border-stone-200 bg-[#FAF9F7] px-2 py-1 text-[11px] font-medium text-zinc-700"
-                          >
-                            {OUTREACH_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                Move: {st}
-                              </option>
-                            ))}
-                          </select>
-                          <Link
-                            href={`/drafts?founderId=${row.founderId}`}
-                            className="rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50"
-                          >
-                            Draft
-                          </Link>
-                        </div>
-                      </div>
-                    ))
-                  )}
+                          <p className="line-clamp-2 text-[11px] font-medium text-zinc-700">
+                            {row.subject}
+                          </p>
+
+                          <div className="flex items-center justify-between text-[10px] text-zinc-400">
+                            <span>Updated {new Date(row.updatedAt).toLocaleDateString()}</span>
+                            {row.followUpDate && (
+                              <span className="inline-flex items-center gap-0.5 text-amber-700">
+                                <Calendar className="h-2.5 w-2.5" />
+                                {new Date(row.followUpDate).toLocaleDateString()}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 border-t border-stone-100 pt-2">
+                            <select
+                              value={row.status}
+                              disabled={savingId === row.id}
+                              onChange={(e) => updateRecord(row.id, { status: e.target.value })}
+                              className="flex-1 rounded-lg border border-stone-200 bg-[#FAF9F7] px-2 py-1 text-[11px] font-medium text-zinc-700"
+                            >
+                              {OUTREACH_STATUSES.map((st) => (
+                                <option key={st} value={st}>
+                                  Move: {st}
+                                </option>
+                              ))}
+                            </select>
+                            <Link
+                              href={`/drafts?founderId=${row.founderId}`}
+                              className="rounded-lg border border-stone-200 px-2 py-1 text-[11px] font-medium text-indigo-700 transition-colors hover:bg-indigo-50"
+                            >
+                              Draft
+                            </Link>
+                          </div>
+                        </motion.div>
+                      ))
+                    )}
+                  </AnimatePresence>
                 </div>
               </div>
             );
           })}
-        </div>
+        </motion.div>
       ) : (
-        /* Table View */
-        <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+          className="overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-xs"
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-stone-200 bg-[#FAF9F7] text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
@@ -287,7 +335,7 @@ export default function OutreachTrackerPage() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {items.map((row) => (
-                  <tr key={row.id} className="hover:bg-[#FAF9F7]/60">
+                  <tr key={row.id} className="transition-colors hover:bg-[#FAF9F7]/60">
                     <td className="px-4 py-3.5">
                       <Link
                         href={`/founders/${row.founderId}`}
@@ -364,7 +412,7 @@ export default function OutreachTrackerPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
       )}
     </div>
   );

@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Sparkles,
   RefreshCw,
@@ -19,6 +19,16 @@ import {
 } from "lucide-react";
 import { EmailStatusBadge, OutreachStatusBadge } from "@/components/Badges";
 import { FounderAvatar, MatchRing, StartupMonogram } from "@/components/ui";
+import {
+  EASE_EDITORIAL,
+  MotionButton,
+  MotionModal,
+  MotionToast,
+  Reveal,
+  SPRING_SNAPPY,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/motion";
 
 interface DraftItem {
   id: string;
@@ -66,6 +76,7 @@ function DraftsWorkspaceInner() {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [tone, setTone] = useState<ComposerTone>("professional");
+  const [contentVersion, setContentVersion] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -75,7 +86,6 @@ function DraftsWorkspaceInner() {
     null
   );
 
-  // Test send confirmation modal
   const [testModalOpen, setTestModalOpen] = useState(false);
   const [ownEmail, setOwnEmail] = useState("");
   const [confirmOwn, setConfirmOwn] = useState(false);
@@ -115,18 +125,23 @@ function DraftsWorkspaceInner() {
 
   const selected = drafts.find((d) => d.id === selectedId) || null;
 
+  function showToast(text: string, type: "success" | "info" | "error" = "success") {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 2600);
+  }
+
   function selectDraft(d: DraftItem) {
     setSelectedId(d.id);
     setSubject(d.subject);
     setBody(d.body);
     setTone(toComposerTone(d.tone));
+    setContentVersion((v) => v + 1);
     setToast(null);
   }
 
   async function handleSave(markReviewed = false) {
     if (!selected) return;
     setSaving(true);
-    setToast(null);
     try {
       const res = await fetch(`/api/emails/drafts/${selected.id}`, {
         method: "PATCH",
@@ -153,12 +168,10 @@ function DraftsWorkspaceInner() {
               : d
           )
         );
-        setToast({
-          type: "success",
-          text: markReviewed
-            ? "Marked as reviewed and synced to Outreach."
-            : "Draft saved.",
-        });
+        showToast(
+          markReviewed ? "Marked as reviewed and synced to Outreach." : "Draft saved.",
+          "success"
+        );
       }
     } finally {
       setSaving(false);
@@ -169,7 +182,6 @@ function DraftsWorkspaceInner() {
     if (!selected) return;
     setTone(nextTone);
     setRegenerating(true);
-    setToast(null);
     try {
       const res = await fetch("/api/emails/generate", {
         method: "POST",
@@ -184,6 +196,7 @@ function DraftsWorkspaceInner() {
       if (res.ok && data.draft) {
         setSubject(data.draft.subject);
         setBody(data.draft.body);
+        setContentVersion((v) => v + 1);
         setDrafts((prev) =>
           prev.map((d) =>
             d.id === selected.id
@@ -201,10 +214,7 @@ function DraftsWorkspaceInner() {
               : d
           )
         );
-        setToast({
-          type: "success",
-          text: `Refreshed in ${nextTone} tone using verified facts.`,
-        });
+        showToast(`Refreshed in ${nextTone} tone using verified facts.`, "success");
       }
     } finally {
       setRegenerating(false);
@@ -218,6 +228,7 @@ function DraftsWorkspaceInner() {
       setDrafts(next);
       if (next.length > 0) selectDraft(next[0]);
       else setSelectedId(null);
+      showToast("Draft deleted.", "info");
     }
   }
 
@@ -231,7 +242,6 @@ function DraftsWorkspaceInner() {
     e.preventDefault();
     if (!selected || !confirmOwn) return;
     setSendingTest(true);
-    setToast(null);
     try {
       const res = await fetch("/api/emails/test-send", {
         method: "POST",
@@ -246,17 +256,17 @@ function DraftsWorkspaceInner() {
       setTestModalOpen(false);
       setConfirmOwn(false);
       if (data.sent) {
-        setToast({ type: "success", text: data.message });
+        showToast(data.message, "success");
         setDrafts((prev) =>
           prev.map((d) =>
             d.id === selected.id ? { ...d, status: "Test Sent", reviewed: true } : d
           )
         );
       } else {
-        setToast({
-          type: res.ok ? "info" : "error",
-          text: data.message || data.error || "Test send was not performed.",
-        });
+        showToast(
+          data.message || data.error || "Test send was not performed.",
+          res.ok ? "info" : "error"
+        );
       }
     } finally {
       setSendingTest(false);
@@ -281,43 +291,34 @@ function DraftsWorkspaceInner() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      {/* Editorial Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
-            Start a meaningful conversation.
-          </h1>
-          <p className="mt-1.5 text-sm text-zinc-600">
-            Craft concise, grounded introductions—every line ties back to real facts in your
-            profile and the founder&apos;s work.
-          </p>
+      <Reveal y={10}>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <h1 className="font-editorial text-3xl font-medium text-zinc-900 sm:text-4xl">
+              Start a meaningful conversation.
+            </h1>
+            <p className="mt-1.5 text-sm text-zinc-600">
+              Craft concise, grounded introductions—every line ties back to real facts in your
+              profile and the founder&apos;s work.
+            </p>
+          </div>
+          <Link
+            href="/discover"
+            className="self-start rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 transition-colors hover:bg-stone-50 sm:self-auto"
+          >
+            + Draft for another founder
+          </Link>
         </div>
-        <Link
-          href="/discover"
-          className="self-start rounded-xl border border-stone-200 bg-white px-4 py-2 text-xs font-medium text-zinc-800 hover:bg-stone-50 sm:self-auto"
-        >
-          + Draft for another founder
-        </Link>
-      </div>
+      </Reveal>
 
-      {toast && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`rounded-xl border px-4 py-3 text-xs font-medium ${
-            toast.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : toast.type === "info"
-              ? "border-sky-200 bg-sky-50 text-sky-900"
-              : "border-rose-200 bg-rose-50 text-rose-800"
-          }`}
-        >
-          {toast.text}
-        </motion.div>
-      )}
+      <MotionToast message={toast} />
 
       {drafts.length === 0 ? (
-        <div className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-2xl border border-stone-200 bg-white p-14 text-center shadow-xs"
+        >
           <Mail className="mx-auto h-7 w-7 text-zinc-400" />
           <h2 className="font-editorial mt-4 text-2xl font-medium text-zinc-900">
             Your writing desk is empty
@@ -332,11 +333,16 @@ function DraftsWorkspaceInner() {
           >
             Discover founders
           </Link>
-        </div>
+        </motion.div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left Queue: Saved Drafts (3/12) */}
-          <div className="rounded-2xl border border-stone-200/90 bg-white p-3 shadow-xs lg:col-span-3">
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+            className="rounded-2xl border border-stone-200/90 bg-white p-3 shadow-xs lg:col-span-3"
+          >
             <div className="px-2.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
               Drafts ({drafts.length})
             </div>
@@ -347,7 +353,7 @@ function DraftsWorkspaceInner() {
                   <button
                     key={d.id}
                     onClick={() => selectDraft(d)}
-                    className={`w-full rounded-xl border p-3 text-left transition-all ${
+                    className={`relative w-full rounded-xl border p-3 text-left transition-all ${
                       active
                         ? "border-indigo-200 bg-[#FAF9F7] shadow-xs"
                         : "border-transparent hover:bg-stone-50"
@@ -371,13 +377,18 @@ function DraftsWorkspaceInner() {
                 );
               })}
             </div>
-          </div>
+          </motion.div>
 
           {/* Center Composition Surface (6/12) */}
           {selected && (
-            <div className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs lg:col-span-6">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: 0.06, ease: EASE_EDITORIAL }}
+              className="flex flex-col justify-between rounded-2xl border border-stone-200/90 bg-white p-6 shadow-xs lg:col-span-6"
+            >
               <div>
-                {/* Recipient Context Bar + Tone Switcher */}
+                {/* Founder Context Header + Animated Tone Switcher */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-4">
                   <div className="flex items-center gap-3">
                     <FounderAvatar name={selected.founder.name} size="sm" />
@@ -397,118 +408,181 @@ function DraftsWorkspaceInner() {
                     </div>
                   </div>
 
-                  {/* Tone Segmented Control */}
-                  <div className="inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF9F7] p-0.5">
-                    {(["professional", "friendly", "direct"] as ComposerTone[]).map((t) => (
-                      <button
-                        key={t}
-                        onClick={() => handleRegenerate(t)}
-                        disabled={regenerating}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-all ${
-                          tone === t
-                            ? "bg-white text-zinc-900 shadow-xs"
-                            : "text-zinc-500 hover:text-zinc-800"
-                        }`}
-                      >
-                        {t}
-                      </button>
-                    ))}
+                  {/* Tone Segmented Control with Shared layoutId */}
+                  <div className="relative inline-flex items-center rounded-xl border border-stone-200 bg-[#FAF9F7] p-0.5">
+                    {(["professional", "friendly", "direct"] as ComposerTone[]).map((t) => {
+                      const active = tone === t;
+                      return (
+                        <button
+                          key={t}
+                          onClick={() => handleRegenerate(t)}
+                          disabled={regenerating}
+                          className={`relative z-10 rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors ${
+                            active ? "text-zinc-900" : "text-zinc-500 hover:text-zinc-800"
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="composer-tone-pill"
+                              transition={SPRING_SNAPPY}
+                              className="absolute inset-0 -z-10 rounded-lg bg-white shadow-xs"
+                            />
+                          )}
+                          {t}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Writing Area */}
-                {regenerating ? (
-                  <div className="my-8 space-y-3">
-                    <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      Composing a grounded introduction in {tone} tone...
-                    </div>
-                    <div className="h-9 animate-pulse rounded-lg bg-stone-100" />
-                    <div className="h-56 animate-pulse rounded-xl bg-stone-100" />
-                  </div>
-                ) : (
-                  <div className="mt-5 space-y-4">
-                    <div>
-                      <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                        Subject
-                      </label>
-                      <input
-                        value={subject}
-                        onChange={(e) => setSubject(e.target.value)}
-                        className="mt-1 w-full border-b border-stone-200 bg-transparent pb-2 text-base font-medium text-zinc-900 focus:border-indigo-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-                          Message
-                        </label>
-                        <span
-                          className={`font-mono text-[11px] ${
-                            wordCount >= 75 && wordCount <= 135
-                              ? "text-emerald-700"
-                              : "text-amber-700"
-                          }`}
-                        >
-                          {wordCount} words
+                {/* Writing Surface with Smooth Regeneration Crossfade */}
+                <AnimatePresence mode="wait">
+                  {regenerating ? (
+                    <motion.div
+                      key="loading"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.16 }}
+                      className="my-8 space-y-3"
+                    >
+                      <div className="flex items-center gap-2 text-xs font-medium text-indigo-700">
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        <span>Writing grounded introduction in {tone} tone</span>
+                        <span className="inline-flex gap-0.5">
+                          <motion.span
+                            animate={{ opacity: [0.2, 1, 0.2] }}
+                            transition={{ repeat: Infinity, duration: 1.1, delay: 0 }}
+                          >
+                            .
+                          </motion.span>
+                          <motion.span
+                            animate={{ opacity: [0.2, 1, 0.2] }}
+                            transition={{ repeat: Infinity, duration: 1.1, delay: 0.2 }}
+                          >
+                            .
+                          </motion.span>
+                          <motion.span
+                            animate={{ opacity: [0.2, 1, 0.2] }}
+                            transition={{ repeat: Infinity, duration: 1.1, delay: 0.4 }}
+                          >
+                            .
+                          </motion.span>
                         </span>
                       </div>
-                      <textarea
-                        rows={11}
-                        value={body}
-                        onChange={(e) => setBody(e.target.value)}
-                        className="mt-2 w-full resize-y rounded-xl border border-stone-200/80 bg-[#FAF9F7]/60 p-4 text-[14.5px] leading-[1.7] text-zinc-800 focus:border-indigo-400 focus:bg-white focus:outline-none"
-                      />
-                    </div>
-
-                    {selected.highlightedLine && (
-                      <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/60 p-3.5 text-xs">
-                        <div className="flex items-center gap-1.5 font-semibold text-indigo-800">
-                          <Sparkles className="h-3.5 w-3.5" />
-                          Highlighted personal connection
-                        </div>
-                        <p className="mt-1 leading-relaxed text-indigo-950">
-                          {selected.highlightedLine}
-                        </p>
+                      <div className="h-9 animate-pulse rounded-lg bg-stone-100" />
+                      <div className="h-56 animate-pulse rounded-xl bg-stone-100" />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key={`${selected.id}-${contentVersion}`}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
+                      className="mt-5 space-y-4"
+                    >
+                      <div>
+                        <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                          Subject
+                        </label>
+                        <input
+                          value={subject}
+                          onChange={(e) => setSubject(e.target.value)}
+                          className="mt-1 w-full border-b border-stone-200 bg-transparent pb-2 text-base font-medium text-zinc-900 transition-colors focus:border-indigo-500 focus:outline-none"
+                        />
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <label className="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                            Message
+                          </label>
+                          <span
+                            className={`font-mono text-[11px] transition-colors ${
+                              wordCount >= 75 && wordCount <= 135
+                                ? "text-emerald-700"
+                                : "text-amber-700"
+                            }`}
+                          >
+                            {wordCount} words
+                          </span>
+                        </div>
+                        <textarea
+                          rows={11}
+                          value={body}
+                          onChange={(e) => setBody(e.target.value)}
+                          className="mt-2 w-full resize-y rounded-xl border border-stone-200/80 bg-[#FAF9F7]/60 p-4 text-[14.5px] leading-[1.7] text-zinc-800 transition-colors focus:border-indigo-400 focus:bg-white focus:outline-none"
+                        />
+                      </div>
+
+                      {selected.highlightedLine && (
+                        <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/60 p-3.5 text-xs">
+                          <div className="flex items-center gap-1.5 font-semibold text-indigo-800">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Highlighted personal connection
+                          </div>
+                          <p className="mt-1 leading-relaxed text-indigo-950">
+                            {selected.highlightedLine}
+                          </p>
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* Action Toolbar */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
+                  <MotionButton
                     onClick={() => handleRegenerate(tone)}
                     disabled={regenerating}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${regenerating ? "animate-spin" : ""}`} />
                     Regenerate
-                  </button>
-                  <button
+                  </MotionButton>
+                  <MotionButton
                     onClick={() => handleSave(false)}
                     disabled={saving}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
                   >
                     <Save className="h-3.5 w-3.5" /> Save draft
-                  </button>
-                  <button
+                  </MotionButton>
+                  <MotionButton
                     onClick={handleCopy}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-stone-50"
                   >
-                    {copied ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                    {copied ? "Copied" : "Copy"}
-                  </button>
+                    <AnimatePresence mode="wait" initial={false}>
+                      {copied ? (
+                        <motion.span
+                          key="check"
+                          initial={{ scale: 0.6, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.6, opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="inline-flex items-center gap-1 text-emerald-600"
+                        >
+                          <Check className="h-3.5 w-3.5" /> Copied
+                        </motion.span>
+                      ) : (
+                        <motion.span
+                          key="copy"
+                          initial={{ scale: 0.8, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0.8, opacity: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className="inline-flex items-center gap-1"
+                        >
+                          <Copy className="h-3.5 w-3.5" /> Copy
+                        </motion.span>
+                      )}
+                    </AnimatePresence>
+                  </MotionButton>
                   <button
                     onClick={() => handleDelete(selected.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:text-rose-600"
                     title="Delete draft"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -516,27 +590,32 @@ function DraftsWorkspaceInner() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
+                  <MotionButton
                     onClick={() => handleSave(true)}
                     disabled={saving}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" /> Mark reviewed
-                  </button>
-                  <button
+                  </MotionButton>
+                  <MotionButton
                     onClick={() => setTestModalOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
                   >
                     <Send className="h-3.5 w-3.5" /> Test to self
-                  </button>
+                  </MotionButton>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
 
           {/* Right Panel: Why this email feels personal (3/12) */}
           {selected && (
-            <aside className="space-y-5 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs lg:col-span-3">
+            <motion.aside
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.3, delay: 0.12, ease: EASE_EDITORIAL }}
+              className="space-y-5 rounded-2xl border border-stone-200/90 bg-white p-5 shadow-xs lg:col-span-3"
+            >
               <div>
                 <h2 className="text-sm font-semibold text-zinc-900">
                   Why this email feels personal
@@ -546,24 +625,23 @@ function DraftsWorkspaceInner() {
                 </p>
               </div>
 
-              <div className="space-y-2.5">
+              <StaggerContainer stagger={0.05} delayChildren={0.14} className="space-y-2.5">
                 {selected.factsUsed.map((fact, idx) => {
                   const [label, ...rest] = fact.split(":");
                   return (
-                    <div
-                      key={idx}
-                      className="rounded-xl border border-stone-200/70 bg-[#FAF9F7] p-3 text-xs"
-                    >
-                      <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
-                        {rest.length > 0 ? label : "Grounded Fact"}
+                    <StaggerItem key={idx} y={8}>
+                      <div className="rounded-xl border border-stone-200/70 bg-[#FAF9F7] p-3 text-xs">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-700">
+                          {rest.length > 0 ? label : "Grounded Fact"}
+                        </div>
+                        <div className="mt-0.5 text-zinc-800">
+                          {rest.length > 0 ? rest.join(":").trim() : fact}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-zinc-800">
-                        {rest.length > 0 ? rest.join(":").trim() : fact}
-                      </div>
-                    </div>
+                    </StaggerItem>
                   );
                 })}
-              </div>
+              </StaggerContainer>
 
               <div className="border-t border-stone-100 pt-4 space-y-2.5">
                 <div className="flex items-center justify-between text-xs">
@@ -576,7 +654,7 @@ function DraftsWorkspaceInner() {
                 {mailtoHref && (
                   <a
                     href={mailtoHref}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-stone-50"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 transition-colors hover:bg-stone-50"
                   >
                     Open in mail client <ExternalLink className="h-3 w-3" />
                   </a>
@@ -598,70 +676,65 @@ function DraftsWorkspaceInner() {
                   View full founder profile →
                 </Link>
               </div>
-            </aside>
+            </motion.aside>
           )}
         </div>
       )}
 
-      {/* Own-Email Test Send Modal */}
-      {testModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-900/40 p-4 backdrop-blur-[1px]">
-          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
-            <div className="flex items-center gap-2 text-amber-700">
-              <AlertTriangle className="h-5 w-5" />
-              <h3 className="text-base font-semibold text-zinc-900">
-                Send test preview to your own email
-              </h3>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-zinc-600">
-              FounderReach never sends automated emails to actual founders. This sends a preview
-              only to your own profile email if SMTP is configured in <code>.env</code>.
-            </p>
-            <form onSubmit={handleTestSend} className="mt-4 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700">
-                  Your profile email address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={ownEmail}
-                  onChange={(e) => setOwnEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
-                />
-              </div>
-              <label className="flex items-start gap-2 text-xs text-zinc-700">
-                <input
-                  type="checkbox"
-                  checked={confirmOwn}
-                  onChange={(e) => setConfirmOwn(e.target.checked)}
-                  className="mt-0.5 rounded border-stone-300"
-                />
-                <span>
-                  I confirm this is my own email address and understand no founder will be
-                  contacted.
-                </span>
-              </label>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTestModalOpen(false)}
-                  className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-zinc-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={!confirmOwn || sendingTest}
-                  className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {sendingTest ? "Sending..." : "Send test preview"}
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Animated Modal for Own-Email Test Send */}
+      <MotionModal open={testModalOpen} onClose={() => setTestModalOpen(false)} maxWidth="max-w-md">
+        <div className="flex items-center gap-2 text-amber-700">
+          <AlertTriangle className="h-5 w-5" />
+          <h3 className="text-base font-semibold text-zinc-900">
+            Send test preview to your own email
+          </h3>
         </div>
-      )}
+        <p className="mt-2 text-xs leading-relaxed text-zinc-600">
+          FounderReach never sends automated emails to actual founders. This sends a preview only
+          to your own profile email if SMTP is configured in <code>.env</code>.
+        </p>
+        <form onSubmit={handleTestSend} className="mt-4 space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-zinc-700">
+              Your profile email address
+            </label>
+            <input
+              type="email"
+              required
+              value={ownEmail}
+              onChange={(e) => setOwnEmail(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-stone-200 px-3 py-2 text-sm"
+            />
+          </div>
+          <label className="flex items-start gap-2 text-xs text-zinc-700">
+            <input
+              type="checkbox"
+              checked={confirmOwn}
+              onChange={(e) => setConfirmOwn(e.target.checked)}
+              className="mt-0.5 rounded border-stone-300"
+            />
+            <span>
+              I confirm this is my own email address and understand no founder will be contacted.
+            </span>
+          </label>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setTestModalOpen(false)}
+              className="rounded-xl border border-stone-200 px-3.5 py-2 text-xs font-medium text-zinc-700"
+            >
+              Cancel
+            </button>
+            <MotionButton
+              type="submit"
+              disabled={!confirmOwn || sendingTest}
+              className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {sendingTest ? "Sending..." : "Send test preview"}
+            </MotionButton>
+          </div>
+        </form>
+      </MotionModal>
     </div>
   );
 }
