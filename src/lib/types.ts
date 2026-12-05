@@ -1,0 +1,96 @@
+export interface OverlapFacts {
+  matchedSkills: string[];
+  matchedDomains: string[];
+  matchedProjects: string[];
+  matchedExperiences: string[];
+  locationMatch: string | null;
+  founderHighlight: string | null;
+  semanticSimilarity: number;
+}
+
+export interface MatchResult {
+  totalScore: number;
+  skillScore: number;         // max 30
+  domainScore: number;        // max 25
+  experienceScore: number;    // max 20
+  roleScore: number;          // max 15
+  locationStageScore: number; // max 10
+  semanticScore: number;      // 0..1 TF-IDF cosine similarity
+  primaryConnection: string;
+  reasons: string[];
+  overlapFacts: OverlapFacts;
+}
+
+export interface GeneratedEmailResult {
+  subject: string;
+  body: string;
+  highlightedLine: string;
+  factsUsed: string[];
+  generationEngine: "ollama" | "deterministic";
+  wordCount: number;
+}
+
+export interface ParsedResumeData {
+  rawText: string;
+  engine: string;
+  fullName: string | null;
+  email: string | null;
+  location: string | null;
+  githubUrl: string | null;
+  linkedinUrl: string | null;
+  bio: string | null;
+  educations: Array<{
+    institution: string;
+    degree: string;
+    fieldOfStudy: string | null;
+    graduationYear: number | null;
+    cgpa: string | null;
+  }>;
+  skills: Array<{
+    name: string;
+    category: string;
+  }>;
+  experiences: Array<{
+    company: string;
+    role: string;
+    duration: string | null;
+    description: string | null;
+    isInternship: boolean;
+  }>;
+  projects: Array<{
+    name: string;
+    description: string | null;
+    techStack: string[];
+  }>;
+  achievements: string[];
+  careerInterests: string[];
+  preferredRoles: string[];
+}
+
+export type OutreachStatus =
+  | "Draft"
+  | "Reviewed"
+  | "Test Sent"
+  | "Ready to Send"
+  | "Contacted"
+  | "Replied"
+  | "Follow-up Needed"
+  | "Not Interested";
+
+export const OUTREACH_STATUSES: OutreachStatus[] = [
+  "Draft",
+  "Reviewed",
+  "Test Sent",
+  "Ready to Send",
+  "Contacted",
+  "Replied",
+  "Follow-up Needed",
+  "Not Interested",
+];
+
+export type EmailVerificationStatus =
+  | "Verified"
+  | "Publicly listed, not independently verified"
+  | "Inferred"
+  | "Invalid"
+  | "Unknown";
