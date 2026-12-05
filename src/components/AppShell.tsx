@@ -29,7 +29,7 @@ import {
 } from "./motion";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: Home },
+  { href: "/dashboard", label: "Overview", icon: Home },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/saved", label: "Saved", icon: Bookmark },
   { href: "/drafts", label: "Email drafts", icon: Mail },
@@ -40,7 +40,7 @@ const NAV_ITEMS = [
 ];
 
 function getBreadcrumb(pathname: string): { section: string; title: string } {
-  if (pathname === "/") return { section: "Workspace", title: "Overview" };
+  if (pathname === "/dashboard") return { section: "Workspace", title: "Overview" };
   if (pathname.startsWith("/discover")) return { section: "Network", title: "Discover founders" };
   if (pathname.startsWith("/saved")) return { section: "Network", title: "Saved founders" };
   if (pathname.startsWith("/founders/")) return { section: "Founder", title: "Profile" };
@@ -85,7 +85,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     upcomingFollowUps: [],
   });
 
+  const isPublicRoute = pathname === "/" || pathname === "/login" || pathname === "/signup";
+
   useEffect(() => {
+    if (isPublicRoute) return;
     fetch("/api/overview")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -100,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }
       })
       .catch(() => {});
-  }, [pathname]);
+  }, [pathname, isPublicRoute]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -135,6 +138,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const crumb = getBreadcrumb(pathname);
 
+  if (isPublicRoute) {
+    return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex min-h-screen bg-[#FAF9F7] text-zinc-900">
@@ -145,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }`}
         >
           <div className="flex h-14 items-center justify-between px-4">
-            <Link href="/" className="group flex items-center gap-2.5 overflow-hidden">
+            <Link href="/dashboard" className="group flex items-center gap-2.5 overflow-hidden">
               <motion.div
                 whileHover={{ rotate: -4, scale: 1.05 }}
                 transition={SPRING_SNAPPY}
@@ -184,7 +191,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
@@ -286,7 +293,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
                     const active =
-                      item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                      item.href === "/dashboard"
+                        ? pathname === "/dashboard"
+                        : pathname.startsWith(item.href);
                     return (
                       <Link
                         key={item.href}
@@ -486,6 +495,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       >
                         Settings & verification policy
                       </Link>
+                      <Link
+                        href="/"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="mt-1 block border-t border-stone-100 px-3 pt-2 pb-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-700"
+                      >
+                        View public homepage
+                      </Link>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -501,7 +517,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Compact Mobile Bottom Navigation */}
         <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-stone-200 bg-white/95 py-2 backdrop-blur-md lg:hidden">
           {[
-            { href: "/", label: "Overview", icon: Home },
+            { href: "/dashboard", label: "Overview", icon: Home },
             { href: "/discover", label: "Discover", icon: Compass },
             { href: "/drafts", label: "Drafts", icon: Mail },
             { href: "/tracker", label: "Outreach", icon: Kanban },
@@ -509,7 +525,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ].map((item) => {
             const Icon = item.icon;
             const active =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
             return (
               <Link
                 key={item.href}
