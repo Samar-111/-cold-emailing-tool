@@ -4,6 +4,8 @@
 
 FounderReach AI is an open-source, safety-first AI cold-outreach platform for discovering and contacting founders of Indian startups. Inspired by the clarity and usability of Mapped (`mpped.com`), it combines local resume parsing, an explainable 5-factor founder matching engine, factually grounded cold email generation, transparent email verification, and an outreach tracker—built without paid APIs.
 
+**LIVE DEMO: https://cold-emailing-tool.vercel.app/
+
 ---
 
 ## Core Features
