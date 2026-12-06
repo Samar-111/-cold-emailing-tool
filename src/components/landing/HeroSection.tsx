@@ -90,10 +90,20 @@ export function HeroSection() {
   }
 
   return (
-    <section className="relative overflow-hidden px-4 pt-10 pb-16 sm:px-8 sm:pt-16 sm:pb-24">
+    <section className="relative -mt-16 flex min-h-[92vh] items-center overflow-hidden px-4 pt-28 pb-18 sm:px-8 sm:pt-32 sm:pb-24">
       <AnimatedBackground variant="hero" />
 
-      <div className="relative z-10 mx-auto max-w-6xl">
+      {/* Luminous Floating Focal Shapes Behind Headline & Preview */}
+      <div
+        aria-hidden="true"
+        className="fr-light-pulse pointer-events-none absolute top-24 left-[6%] h-52 w-72 rounded-full bg-violet-400/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="fr-aurora-2 pointer-events-none absolute right-[8%] bottom-16 h-64 w-80 rounded-full bg-sky-400/25 blur-3xl"
+      />
+
+      <div className="relative z-10 mx-auto max-w-6xl w-full">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Hero Copy */}
           <StaggerContainer stagger={0.08} delayChildren={0.04} className="lg:col-span-6">
@@ -150,8 +160,8 @@ export function HeroSection() {
             transition={{ duration: 0.55, delay: 0.2, ease: EASE_EDITORIAL }}
             className="lg:col-span-6"
           >
-            <div className="fr-gradient-border rounded-[18px] p-[1px] shadow-[0_14px_44px_rgba(15,23,42,0.07)]">
-              <div className="relative rounded-[17px] bg-white p-4 sm:p-5">
+            <div className="fr-gradient-border rounded-[19px] p-[1.5px] shadow-[0_18px_50px_rgba(79,70,229,0.12)]">
+              <div className="relative rounded-[17px] bg-white/92 p-4 backdrop-blur-xs sm:p-5">
               {/* Mock Browser Window Chrome */}
               <div className="flex items-center justify-between border-b border-stone-100 pb-3">
                 <div className="flex items-center gap-1.5">

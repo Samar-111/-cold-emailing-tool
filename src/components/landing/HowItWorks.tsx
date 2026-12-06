@@ -2,7 +2,11 @@
 
 import React from "react";
 import { Reveal } from "@/components/motion";
-import { GradientSectionBackground, type BackgroundVariant } from "@/components/background";
+import {
+  AnimatedBackground,
+  GradientSectionBackground,
+  type BackgroundVariant,
+} from "@/components/background";
 import { ResumeUploadDemo } from "./ResumeUploadDemo";
 import { FounderDiscoveryDemo } from "./FounderDiscoveryDemo";
 import { FounderProfileDemo } from "./FounderProfileDemo";
@@ -51,15 +55,16 @@ const STEPS: Array<{
     title: "Turn common ground into a conversation.",
     description:
       "Generate a thoughtful, personalized introduction based on genuine connections between your background and the founder's journey.",
-    variant: "email",
+    variant: "cta",
     Demo: EmailComposerDemo,
   },
 ];
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-20 py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-8">
+    <section id="how-it-works" className="relative scroll-mt-20 overflow-hidden py-20 sm:py-28">
+      <AnimatedBackground variant="dashboard" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-8">
         <Reveal y={14}>
           <div className="mx-auto max-w-2xl text-center">
             <span className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-700">
@@ -72,7 +77,7 @@ export function HowItWorks() {
         </Reveal>
       </div>
 
-      <div className="mt-14 space-y-10 sm:mt-18 sm:space-y-14">
+      <div className="relative z-10 mt-14 space-y-10 sm:mt-18 sm:space-y-14">
         {STEPS.map((step, idx) => {
           const Demo = step.Demo;
           const reversed = idx % 2 === 1;
@@ -81,7 +86,7 @@ export function HowItWorks() {
               key={step.number}
               variant={step.variant}
               decorativeDocumentShapes={Boolean(step.docShapes)}
-              className="mx-auto max-w-6xl rounded-3xl border border-stone-200/70 px-4 py-12 sm:px-10 sm:py-16"
+              className="mx-auto max-w-6xl rounded-3xl border border-indigo-200/60 px-4 py-12 shadow-[0_12px_40px_rgba(79,70,229,0.06)] sm:px-10 sm:py-16"
             >
               <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
                 <Reveal

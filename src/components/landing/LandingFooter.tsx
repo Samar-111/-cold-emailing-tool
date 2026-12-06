@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ExternalLink, X } from "lucide-react";
+import { AnimatedBackground } from "@/components/background";
 import { MotionModal } from "@/components/motion";
 
 export function LandingFooter() {
@@ -14,8 +15,9 @@ export function LandingFooter() {
   }
 
   return (
-    <footer className="border-t border-stone-200/80 bg-white px-4 py-14 sm:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col justify-between gap-10 md:flex-row">
+    <footer className="relative overflow-hidden border-t border-indigo-100/80 px-4 py-14 sm:px-8">
+      <AnimatedBackground variant="minimal" />
+      <div className="relative z-10 mx-auto flex max-w-6xl flex-col justify-between gap-10 md:flex-row">
         <div className="max-w-sm">
           <Link href="/" className="inline-flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-700 text-white">
@@ -123,7 +125,7 @@ export function LandingFooter() {
         </div>
       </div>
 
-      <div className="mx-auto mt-10 flex max-w-6xl flex-col justify-between gap-2 border-t border-stone-100 pt-6 text-[11px] text-zinc-400 sm:flex-row">
+      <div className="relative z-10 mx-auto mt-10 flex max-w-6xl flex-col justify-between gap-2 border-t border-indigo-100/70 pt-6 text-[11px] text-zinc-500 sm:flex-row">
         <span>FounderReach AI — Built for thoughtful one-to-one founder networking.</span>
         <span>All startup records include public source URLs and verification status labels.</span>
       </div>

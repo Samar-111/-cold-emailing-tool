@@ -56,8 +56,8 @@ export function LandingNavbar() {
       <header
         className={`sticky top-0 z-40 transition-all duration-300 ${
           scrolled
-            ? "border-b border-stone-200/80 bg-[#FAF9F7]/85 backdrop-blur-md shadow-[0_1px_8px_rgba(15,23,42,0.03)]"
-            : "border-b border-transparent bg-[#FAF9F7]/60 backdrop-blur-xs"
+            ? "border-b border-indigo-100/80 bg-white/80 backdrop-blur-md shadow-[0_1px_12px_rgba(67,56,202,0.06)]"
+            : "border-b border-transparent bg-transparent"
         }`}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-8">

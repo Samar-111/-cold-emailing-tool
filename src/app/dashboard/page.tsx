@@ -143,7 +143,7 @@ export default function OverviewPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-10">
       {/* Coordinated Editorial Hero Sequence */}
-      <section className="relative overflow-hidden rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_rgba(15,23,42,0.02)] backdrop-blur-xs sm:p-10">
+      <section className="relative overflow-hidden rounded-2xl border border-indigo-100/90 bg-white/88 p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03),0_10px_28px_rgba(67,56,202,0.05)] backdrop-blur-xs sm:p-10">
         <AmbientGlow variant="hero" position="top" />
         <StaggerContainer stagger={0.07} delayChildren={0.03} className="relative z-10 max-w-3xl">
           <StaggerItem y={10}>

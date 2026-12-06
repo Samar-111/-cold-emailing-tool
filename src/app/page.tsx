@@ -14,7 +14,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-[#FAF9F7] text-zinc-900">
+    <div className="relative min-h-screen text-zinc-900">
       <LandingNavbar />
       <main>
         <HeroSection />

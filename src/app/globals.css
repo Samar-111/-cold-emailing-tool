@@ -7,13 +7,13 @@
 }
 
 :root {
-  --bg-canvas: #faf9f7;
+  --bg-canvas: #faf9fc;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4f3ef;
+  --bg-subtle: #f4f3f8;
   --text-primary: #18181b;
   --text-secondary: #52525b;
   --text-muted: #71717a;
-  --border-hairline: #e7e5e4;
+  --border-hairline: #e4e4e7;
   --accent: #4338ca;
   --accent-soft: #eef2ff;
 }
@@ -38,74 +38,140 @@ body {
 }
 
 /* ============================================================
-   Continuous Ambient Background Keyframes (GPU Transform/Opacity)
+   Multi-Layer Animated Background System (CSS + Pseudo-Elements)
+   Engineered so continuous motion is clearly visible over 3-5s intervals
    ============================================================ */
 
-@keyframes fr-aurora-drift-1 {
+@keyframes fr-aurora-ribbon-1 {
   0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    transform: translate3d(4%, -3%, 0) scale(1.06) rotate(3deg);
-  }
-  66% {
-    transform: translate3d(-3%, 4%, 0) scale(0.97) rotate(-2deg);
-  }
-}
-
-@keyframes fr-aurora-drift-2 {
-  0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(1) rotate(0deg);
-  }
-  33% {
-    transform: translate3d(-5%, 3%, 0) scale(1.05) rotate(-4deg);
-  }
-  66% {
-    transform: translate3d(4%, -4%, 0) scale(0.96) rotate(2deg);
-  }
-}
-
-@keyframes fr-aurora-drift-3 {
-  0%, 100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.55;
+    transform: translate3d(-12%, -6%, 0) scale(1) rotate(-6deg);
+    filter: blur(56px) hue-rotate(0deg);
   }
   50% {
-    transform: translate3d(3%, 5%, 0) scale(1.08);
-    opacity: 0.78;
+    transform: translate3d(16%, 8%, 0) scale(1.16) rotate(7deg);
+    filter: blur(64px) hue-rotate(16deg);
   }
 }
 
-@keyframes fr-orb-float-a {
+@keyframes fr-aurora-ribbon-2 {
   0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1);
+    transform: translate3d(14%, 4%, 0) scale(1.06) rotate(8deg);
+    filter: blur(58px) hue-rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-16%, -8%, 0) scale(0.94) rotate(-9deg);
+    filter: blur(50px) hue-rotate(-18deg);
+  }
+}
+
+@keyframes fr-aurora-ribbon-3 {
+  0%, 100% {
+    transform: translate3d(-8%, 8%, 0) scale(0.98) rotate(3deg);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(12%, -10%, 0) scale(1.18) rotate(-5deg);
+    opacity: 0.92;
+  }
+}
+
+/* Traveling horizontal & diagonal luminous waves */
+@keyframes fr-wave-sweep-x {
+  0% {
+    transform: translate3d(-55%, 0%, 0) skewX(-14deg) scaleY(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(45%, -4%, 0) skewX(10deg) scaleY(1.14);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-55%, 0%, 0) skewX(-14deg) scaleY(1);
+    opacity: 0.28;
+  }
+}
+
+@keyframes fr-wave-sweep-diag {
+  0% {
+    transform: translate3d(-45%, 28%, 0) rotate(-18deg) scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: translate3d(40%, -24%, 0) rotate(-8deg) scale(1.15);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-45%, 28%, 0) rotate(-18deg) scale(1);
+    opacity: 0.22;
+  }
+}
+
+/* Sweeping radial light beam */
+@keyframes fr-beam-sweep {
+  0%, 100% {
+    transform: rotate(-16deg) scale(1);
     opacity: 0.45;
   }
   50% {
-    transform: translate3d(24px, -28px, 0) scale(1.07);
-    opacity: 0.72;
+    transform: rotate(18deg) scale(1.14);
+    opacity: 0.85;
   }
 }
 
-@keyframes fr-orb-float-b {
+/* Soft periodic pulse & color breathing */
+@keyframes fr-light-pulse {
   0%, 100% {
-    transform: translate3d(0px, 0px, 0) scale(1);
-    opacity: 0.4;
+    transform: scale(0.92);
+    opacity: 0.35;
   }
   50% {
-    transform: translate3d(-26px, 22px, 0) scale(0.94);
-    opacity: 0.65;
+    transform: scale(1.18);
+    opacity: 0.85;
   }
 }
 
-@keyframes fr-particle-float {
+/* Mesh pseudo-element background-position & transform drift */
+@keyframes fr-mesh-drift-a {
   0%, 100% {
-    transform: translate3d(0px, 0px, 0);
-    opacity: 0.2;
+    transform: translate3d(-6%, -4%, 0) scale(1.06);
   }
   50% {
-    transform: translate3d(10px, -22px, 0);
-    opacity: 0.75;
+    transform: translate3d(8%, 6%, 0) scale(1.18);
+  }
+}
+
+@keyframes fr-mesh-drift-b {
+  0%, 100% {
+    transform: translate3d(7%, 5%, 0) scale(1.12);
+  }
+  50% {
+    transform: translate3d(-8%, -6%, 0) scale(1.02);
+  }
+}
+
+@keyframes fr-particle-rise {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(18px, -36px, 0) scale(1.25);
+    opacity: 0.95;
+  }
+}
+
+@keyframes fr-grain-drift {
+  0%, 100% {
+    transform: translate3d(0%, 0%, 0);
+  }
+  25% {
+    transform: translate3d(-2%, 1.5%, 0);
+  }
+  50% {
+    transform: translate3d(1.5%, -2%, 0);
+  }
+  75% {
+    transform: translate3d(-1%, -1%, 0);
   }
 }
 
@@ -118,63 +184,111 @@ body {
   }
 }
 
-.animate-aurora-1 {
-  animation: fr-aurora-drift-1 22s ease-in-out infinite;
+.fr-aurora-1 {
+  animation: fr-aurora-ribbon-1 11s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.fr-aurora-2 {
+  animation: fr-aurora-ribbon-2 13s ease-in-out infinite;
+  will-change: transform, filter;
+}
+
+.fr-aurora-3 {
+  animation: fr-aurora-ribbon-3 9.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.fr-wave-x {
+  animation: fr-wave-sweep-x 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.fr-wave-diag {
+  animation: fr-wave-sweep-diag 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.fr-beam-sweep {
+  animation: fr-beam-sweep 11s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.fr-light-pulse {
+  animation: fr-light-pulse 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.fr-particle {
+  animation: fr-particle-rise 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Layered CSS pseudo-element mesh canvas */
+.fr-mesh-canvas {
+  position: relative;
+}
+
+.fr-mesh-canvas::before,
+.fr-mesh-canvas::after {
+  content: "";
+  position: absolute;
+  inset: -14%;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.fr-mesh-canvas::before {
+  background:
+    radial-gradient(circle at 22% 24%, var(--mesh-c1, rgba(167, 139, 250, 0.42)) 0%, transparent 52%),
+    radial-gradient(circle at 78% 74%, var(--mesh-c2, rgba(56, 189, 248, 0.36)) 0%, transparent 52%);
+  animation: fr-mesh-drift-a 11s ease-in-out infinite;
   will-change: transform;
 }
 
-.animate-aurora-2 {
-  animation: fr-aurora-drift-2 28s ease-in-out infinite;
+.fr-mesh-canvas::after {
+  background:
+    radial-gradient(circle at 80% 18%, var(--mesh-c3, rgba(59, 130, 246, 0.38)) 0%, transparent 50%),
+    radial-gradient(circle at 26% 80%, var(--mesh-c4, rgba(129, 140, 248, 0.36)) 0%, transparent 52%);
+  animation: fr-mesh-drift-b 14s ease-in-out infinite;
   will-change: transform;
 }
 
-.animate-aurora-3 {
-  animation: fr-aurora-drift-3 34s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-orb-a {
-  animation: fr-orb-float-a 19s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-orb-b {
-  animation: fr-orb-float-b 25s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.animate-particle {
-  animation: fr-particle-float 16s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-/* Restrained animated gradient border for hero preview & CTA cards */
+/* Animated gradient border for featured hero preview & CTA cards */
 .fr-gradient-border {
   background: linear-gradient(
     120deg,
-    rgba(99, 102, 241, 0.24),
-    rgba(196, 181, 253, 0.32),
-    rgba(147, 197, 253, 0.24),
-    rgba(99, 102, 241, 0.24)
+    rgba(99, 102, 241, 0.45),
+    rgba(139, 92, 246, 0.5),
+    rgba(56, 189, 248, 0.45),
+    rgba(59, 130, 246, 0.45),
+    rgba(99, 102, 241, 0.45)
   );
-  background-size: 240% 240%;
-  animation: fr-gradient-border-shift 14s ease infinite;
+  background-size: 260% 260%;
+  animation: fr-gradient-border-shift 8s ease infinite;
 }
 
-/* Ultra-subtle SVG noise grain texture */
-.fr-noise-overlay {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+/* Subtle moving SVG grain texture */
+.fr-noise-animated {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
   background-repeat: repeat;
+  animation: fr-grain-drift 9s steps(4) infinite;
+  will-change: transform;
 }
 
-/* Pause ambient background motion when tab is hidden or user prefers reduced motion */
-html.fr-tab-hidden .animate-aurora-1,
-html.fr-tab-hidden .animate-aurora-2,
-html.fr-tab-hidden .animate-aurora-3,
-html.fr-tab-hidden .animate-orb-a,
-html.fr-tab-hidden .animate-orb-b,
-html.fr-tab-hidden .animate-particle,
-html.fr-tab-hidden .fr-gradient-border {
+/* Pause animations cleanly when tab is hidden or reduced motion is preferred */
+html.fr-tab-hidden .fr-aurora-1,
+html.fr-tab-hidden .fr-aurora-2,
+html.fr-tab-hidden .fr-aurora-3,
+html.fr-tab-hidden .fr-wave-x,
+html.fr-tab-hidden .fr-wave-diag,
+html.fr-tab-hidden .fr-beam-sweep,
+html.fr-tab-hidden .fr-light-pulse,
+html.fr-tab-hidden .fr-particle,
+html.fr-tab-hidden .fr-noise-animated,
+html.fr-tab-hidden .fr-gradient-border,
+html.fr-tab-hidden .fr-mesh-canvas::before,
+html.fr-tab-hidden .fr-mesh-canvas::after {
   animation-play-state: paused !important;
 }
 
@@ -182,13 +296,18 @@ html.fr-tab-hidden .fr-gradient-border {
   html {
     scroll-behavior: auto;
   }
-  .animate-aurora-1,
-  .animate-aurora-2,
-  .animate-aurora-3,
-  .animate-orb-a,
-  .animate-orb-b,
-  .animate-particle,
-  .fr-gradient-border {
+  .fr-aurora-1,
+  .fr-aurora-2,
+  .fr-aurora-3,
+  .fr-wave-x,
+  .fr-wave-diag,
+  .fr-beam-sweep,
+  .fr-light-pulse,
+  .fr-particle,
+  .fr-noise-animated,
+  .fr-gradient-border,
+  .fr-mesh-canvas::before,
+  .fr-mesh-canvas::after {
     animation: none !important;
   }
 }

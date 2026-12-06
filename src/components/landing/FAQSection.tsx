@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
+import { GradientSectionBackground } from "@/components/background";
 import { EASE_EDITORIAL, Reveal } from "@/components/motion";
 
 const FAQS = [
@@ -48,8 +49,9 @@ export function FAQSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="scroll-mt-20 px-4 py-20 sm:px-8 sm:py-28">
-      <div className="mx-auto max-w-3xl">
+    <section id="faq" className="scroll-mt-20 border-t border-indigo-100/70">
+      <GradientSectionBackground variant="profile" className="px-4 py-20 sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-3xl">
         <Reveal y={14}>
           <div className="text-center">
             <span className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-700">
@@ -61,7 +63,7 @@ export function FAQSection() {
           </div>
         </Reveal>
 
-        <div className="mt-12 divide-y divide-stone-200 rounded-2xl border border-stone-200/90 bg-white px-6 shadow-xs">
+        <div className="mt-12 divide-y divide-stone-200 rounded-2xl border border-stone-200/90 bg-white/92 px-6 shadow-xs backdrop-blur-xs">
           {FAQS.map((item, idx) => {
             const open = openIndex === idx;
             return (
@@ -103,7 +105,8 @@ export function FAQSection() {
             );
           })}
         </div>
-      </div>
+        </div>
+      </GradientSectionBackground>
     </section>
   );
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { X, Check } from "lucide-react";
+import { GradientSectionBackground } from "@/components/background";
 import { Reveal, StaggerContainer, StaggerItem } from "@/components/motion";
 
 const TRADITIONAL = [
@@ -22,8 +23,13 @@ const FOUNDERREACH = [
 
 export function ProductComparison() {
   return (
-    <section id="why-founderreach" className="scroll-mt-20 px-4 py-20 sm:px-8 sm:py-28">
-      <div className="mx-auto max-w-5xl">
+    <section id="why-founderreach" className="scroll-mt-20 border-t border-indigo-100/70">
+      <GradientSectionBackground
+        variant="tracker"
+        decorativeAbstractShapes
+        className="px-4 py-20 sm:px-8 sm:py-28"
+      >
+        <div className="mx-auto max-w-5xl">
         <Reveal y={14}>
           <div className="mx-auto max-w-2xl text-center">
             <span className="font-mono text-xs font-semibold uppercase tracking-widest text-indigo-700">
@@ -42,7 +48,7 @@ export function ProductComparison() {
         <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
           {/* Traditional Cold Outreach */}
           <Reveal y={16}>
-            <div className="h-full rounded-2xl border border-stone-200/90 bg-white p-7 shadow-xs">
+            <div className="h-full rounded-2xl border border-stone-200/90 bg-white/90 p-7 shadow-xs backdrop-blur-xs">
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Traditional cold outreach
               </div>
@@ -63,7 +69,7 @@ export function ProductComparison() {
 
           {/* FounderReach */}
           <Reveal delay={0.08} y={16}>
-            <div className="h-full rounded-2xl border border-indigo-200/90 bg-white p-7 shadow-[0_8px_28px_rgba(67,56,202,0.06)]">
+            <div className="h-full rounded-2xl border border-indigo-200/90 bg-white/92 p-7 shadow-[0_10px_32px_rgba(67,56,202,0.08)] backdrop-blur-xs">
               <div className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
                 FounderReach AI
               </div>
@@ -82,7 +88,8 @@ export function ProductComparison() {
             </div>
           </Reveal>
         </div>
-      </div>
+        </div>
+      </GradientSectionBackground>
     </section>
   );
 }

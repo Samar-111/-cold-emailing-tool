@@ -1,7 +1,7 @@
-export { AnimatedBackground } from "./AnimatedBackground";
-export { AuroraBackground } from "./AuroraBackground";
 export { AmbientGlow } from "./AmbientGlow";
-export { FloatingOrbs } from "./FloatingOrbs";
-export { MeshGradient, type BackgroundVariant } from "./MeshGradient";
-export { ParticleField } from "./ParticleField";
+export { AnimatedBackground } from "./AnimatedBackground";
+export { AuroraWaves } from "./AuroraWaves";
+export { FloatingBlobs } from "./FloatingBlobs";
+export { GradientMesh, type BackgroundVariant } from "./GradientMesh";
 export { GradientSectionBackground } from "./GradientSectionBackground";
+export { LightParticles } from "./LightParticles";

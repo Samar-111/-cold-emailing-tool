@@ -30,8 +30,8 @@ export function OutreachPipelineDemo() {
   }, [reduced, manual]);
 
   return (
-    <section className="relative overflow-hidden border-t border-stone-200/80 bg-[#FAF9F7] px-4 py-20 sm:px-8 sm:py-24">
-      <AnimatedBackground variant="dashboard" />
+    <section className="relative overflow-hidden border-t border-indigo-100/70 px-4 py-20 sm:px-8 sm:py-24">
+      <AnimatedBackground variant="discovery" />
       <div className="relative z-10 mx-auto max-w-6xl">
         <Reveal y={14}>
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -73,7 +73,7 @@ export function OutreachPipelineDemo() {
               return (
                 <div
                   key={stage}
-                  className="flex min-h-[168px] flex-col rounded-2xl border border-stone-200/80 bg-[#FAF9F7] p-3"
+                  className="flex min-h-[168px] flex-col rounded-2xl border border-indigo-100/90 bg-white/86 p-3 backdrop-blur-xs"
                 >
                   <div className="mb-2.5 flex items-center justify-between px-1">
                     <span className="text-xs font-semibold text-zinc-800">{stage}</span>
@@ -120,7 +120,7 @@ export function OutreachPipelineDemo() {
           </div>
 
           {/* Activity Timeline */}
-          <div className="mt-6 rounded-2xl border border-stone-200/80 bg-[#FAF9F7] p-4">
+          <div className="mt-6 rounded-2xl border border-indigo-100/90 bg-white/88 p-4 backdrop-blur-xs">
             <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
               <Clock className="h-3.5 w-3.5" /> Demo activity timeline
             </div>

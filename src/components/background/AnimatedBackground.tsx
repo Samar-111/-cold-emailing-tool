@@ -2,10 +2,10 @@
 
 import React, { useEffect } from "react";
 import { AmbientGlow } from "./AmbientGlow";
-import { AuroraBackground } from "./AuroraBackground";
-import { FloatingOrbs } from "./FloatingOrbs";
-import { MeshGradient, type BackgroundVariant } from "./MeshGradient";
-import { ParticleField } from "./ParticleField";
+import { AuroraWaves } from "./AuroraWaves";
+import { FloatingBlobs } from "./FloatingBlobs";
+import { GradientMesh, type BackgroundVariant } from "./GradientMesh";
+import { LightParticles } from "./LightParticles";
 
 export function AnimatedBackground({
   variant = "dashboard",
@@ -32,35 +32,30 @@ export function AnimatedBackground({
         fixed ? "fixed inset-0 z-0" : "absolute inset-0 z-0"
       } overflow-hidden ${className}`}
     >
-      {/* Layer 1: Base Warm Editorial Surface */}
-      <div className="absolute inset-0 bg-[#FAF9F7]" />
+      {/* Layer 1: Multi-Layer CSS Pseudo-Element Mesh Canvas */}
+      <GradientMesh variant={variant} />
 
-      {/* Layer 2: Multi-speed Flowing Mesh Gradient */}
-      <MeshGradient variant={variant} />
+      {/* Layer 2: Flowing Aurora Ribbons & Horizontal/Diagonal Light Waves */}
+      <AuroraWaves variant={variant} />
 
-      {/* Layer 3: Layered Blurred Aurora Effects */}
-      <AuroraBackground variant={variant} />
+      {/* Layer 3: Morphing Organic Framer Motion Blobs */}
+      <FloatingBlobs variant={variant} />
 
-      {/* Layer 4: Targeted Radial Lighting */}
-      {variant === "hero" && (
+      {/* Layer 4: Pulsing Radial Glow & Sweeping Light Beams */}
+      {variant === "hero" ? (
         <>
           <AmbientGlow variant="hero" position="left" />
           <AmbientGlow variant="hero" position="right" />
         </>
-      )}
-      {variant === "cta" && <AmbientGlow variant="cta" position="center" />}
-      {(variant === "discovery" || variant === "email" || variant === "profile") && (
-        <AmbientGlow variant={variant} position="top" />
+      ) : (
+        <AmbientGlow variant={variant} position={variant === "profile" ? "left" : "top"} />
       )}
 
-      {/* Layer 5: Floating Light Orbs */}
-      <FloatingOrbs variant={variant} />
+      {/* Layer 5: Multi-Depth Floating Glowing Light Particles */}
+      <LightParticles variant={variant} />
 
-      {/* Layer 6: Sparse Delicate Particle Motes */}
-      <ParticleField variant={variant} />
-
-      {/* Layer 7: Fine Grain / Noise Texture */}
-      <div className="fr-noise-overlay absolute inset-0" />
+      {/* Layer 6: Subtle Animated Film / Grain Depth Overlay */}
+      <div className="fr-noise-animated absolute -inset-4" />
     </div>
   );
 }

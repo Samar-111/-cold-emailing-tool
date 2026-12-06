@@ -21,7 +21,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
-import { AnimatedBackground } from "./background";
+import { AnimatedBackground, type BackgroundVariant } from "./background";
 import {
   AnimatedProgress,
   EASE_EDITORIAL,
@@ -51,6 +51,17 @@ function getBreadcrumb(pathname: string): { section: string; title: string } {
   if (pathname.startsWith("/database")) return { section: "Directory", title: "Startup database" };
   if (pathname.startsWith("/settings")) return { section: "Workspace", title: "Settings" };
   return { section: "Workspace", title: "FounderReach" };
+}
+
+function getWorkspaceBackgroundVariant(pathname: string): BackgroundVariant {
+  if (pathname === "/dashboard") return "dashboard";
+  if (pathname.startsWith("/discover")) return "discovery";
+  if (pathname.startsWith("/founders/")) return "profile";
+  if (pathname.startsWith("/drafts")) return "email";
+  if (pathname.startsWith("/tracker")) return "tracker";
+  if (pathname.startsWith("/saved") || pathname.startsWith("/database")) return "discovery";
+  if (pathname.startsWith("/profile")) return "profile";
+  return "minimal";
 }
 
 interface HeaderInfo {
@@ -138,6 +149,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     .toUpperCase();
 
   const crumb = getBreadcrumb(pathname);
+  const bgVariant = getWorkspaceBackgroundVariant(pathname);
 
   if (isPublicRoute) {
     return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
@@ -145,11 +157,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen bg-[#FAF9F7] text-zinc-900">
-        <AnimatedBackground variant="dashboard" fixed />
+      <div className="relative flex min-h-screen text-zinc-900">
+        <AnimatedBackground variant={bgVariant} fixed />
         {/* Desktop Sidebar */}
         <aside
-          className={`relative z-20 hidden shrink-0 border-r border-stone-200/90 bg-white/95 backdrop-blur-xs transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col ${
+          className={`relative z-20 hidden shrink-0 border-r border-indigo-100/80 bg-white/80 backdrop-blur-md transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col ${
             collapsed ? "w-[68px]" : "w-60"
           }`}
         >
@@ -324,7 +336,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Main Content */}
         <div className="relative z-10 flex min-w-0 flex-1 flex-col bg-transparent">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-stone-200/80 bg-[#FAF9F7]/80 px-4 backdrop-blur-md sm:px-8">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-indigo-100/70 bg-white/58 px-4 backdrop-blur-md sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 onClick={() => setMobileOpen(true)}

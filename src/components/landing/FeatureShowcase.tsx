@@ -33,7 +33,7 @@ export function FeatureShowcase() {
         >
           {/* 1. Resume intelligence */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <FileText className="h-4 w-4 text-indigo-700" />
@@ -65,7 +65,7 @@ export function FeatureShowcase() {
 
           {/* 2. Smart founder matching */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <Sparkles className="h-4 w-4 text-indigo-700" />
@@ -104,7 +104,7 @@ export function FeatureShowcase() {
 
           {/* 3. Curated startup database */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <Database className="h-4 w-4 text-indigo-700" />
@@ -135,7 +135,7 @@ export function FeatureShowcase() {
 
           {/* 4. Founder profiles */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <UserCheck className="h-4 w-4 text-indigo-700" />
@@ -170,7 +170,7 @@ export function FeatureShowcase() {
 
           {/* 5. Personalized outreach */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <Mail className="h-4 w-4 text-indigo-700" />
@@ -192,7 +192,7 @@ export function FeatureShowcase() {
 
           {/* 6. Outreach tracking */}
           <StaggerItem>
-            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-stone-300 hover:shadow-md">
+            <HoverCard className="flex h-full flex-col justify-between rounded-2xl border border-indigo-100/80 bg-white/88 p-6 shadow-xs backdrop-blur-xs transition-shadow hover:border-indigo-200 hover:shadow-md">
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
                   <Kanban className="h-4 w-4 text-indigo-700" />
