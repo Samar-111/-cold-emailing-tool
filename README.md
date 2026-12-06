@@ -49,8 +49,10 @@ Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
-Default `.env` uses local SQLite (`DATABASE_URL="file:./dev.db"`). Optional variables:
-- `OLLAMA_BASE_URL` / `OLLAMA_MODEL` — if running Ollama locally for email phrasing
+Set your PostgreSQL connection strings in `.env` (for example, a free **Neon** database):
+- `DATABASE_URL` — Pooled PostgreSQL connection string (`-pooler`)
+- `DIRECT_URL` — Direct PostgreSQL connection string (for `prisma db push`)
+- `OLLAMA_BASE_URL` / `OLLAMA_MODEL` — optional local Ollama for email phrasing
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` — strictly for **own-email test previews**
 
 ### 4. Initialize & Seed Database
