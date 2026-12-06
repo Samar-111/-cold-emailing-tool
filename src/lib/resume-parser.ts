@@ -632,32 +632,122 @@ export function parseResumeText(rawText: string, engine = "deterministic"): Pars
     .filter((l) => l.length > 4)
     .slice(0, 8);
 
-  const explicitInterests = (sections.interests || [])
-    .flatMap((l) => l.replace(/^[•\-*]\s*/, "").split(/[,|•;/]+/))
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 2 && s.length <= 45);
+  // Strictly extracted explicit interests only (never invent if missing)
+  const careerInterests = Array.from(
+    new Set(
+      (sections.interests || [])
+        .flatMap((l) => l.replace(/^[•\-*]\s*/, "").split(/[,|•;/]+/))
+        .map((s) => s.trim())
+        .filter((s) => s.length >= 2 && s.length <= 45)
+    )
+  ).slice(0, 10);
 
+  // Dynamically generate suggestions based strictly on THIS uploaded resume's skills, projects, experience & text
   const skillNames = new Set(skills.map((s) => s.name));
-  const inferredInterests: string[] = [];
-  if (skillNames.has("Generative AI") || skillNames.has("RAG") || skillNames.has("LangChain") || skillNames.has("Machine Learning") || skillNames.has("PyTorch")) {
-    inferredInterests.push("AI/ML", "Generative AI");
-  }
-  if (skillNames.has("Node.js") || skillNames.has("FastAPI") || skillNames.has("PostgreSQL") || skillNames.has("MongoDB") || skillNames.has("Spring Boot")) {
-    inferredInterests.push("Backend Engineering");
-  }
-  if (skillNames.has("React.js") || skillNames.has("Next.js") || skillNames.has("TypeScript")) {
-    inferredInterests.push("Full-Stack Development");
-  }
-  if (/\bsaas\b/i.test(rawText)) inferredInterests.push("SaaS");
-  if (/\bfintech\b/i.test(rawText)) inferredInterests.push("Fintech");
+  const corpusLower = rawText.toLowerCase();
 
-  const careerInterests = Array.from(new Set([...explicitInterests, ...inferredInterests])).slice(0, 10);
+  const suggestedInterestsSet = new Set<string>();
+  const suggestedDomainsSet = new Set<string>();
+  const suggestedRolesSet = new Set<string>();
 
-  const preferredRoles: string[] = [];
-  if (inferredInterests.includes("Backend Engineering")) preferredRoles.push("Backend Developer Intern");
-  if (inferredInterests.includes("Full-Stack Development")) preferredRoles.push("Full Stack Developer Intern");
-  if (inferredInterests.includes("AI/ML")) preferredRoles.push("AI Engineer Intern");
-  if (preferredRoles.length === 0 && skills.length > 0) preferredRoles.push("Software Engineer Intern");
+  if (
+    skillNames.has("Generative AI") ||
+    skillNames.has("RAG") ||
+    skillNames.has("LangChain") ||
+    skillNames.has("LangGraph") ||
+    skillNames.has("PyTorch") ||
+    skillNames.has("TensorFlow") ||
+    skillNames.has("Hugging Face") ||
+    skillNames.has("Machine Learning") ||
+    skillNames.has("Deep Learning") ||
+    /\b(machine learning|artificial intelligence|llm|neural|nlp|computer vision)\b/i.test(corpusLower)
+  ) {
+    suggestedInterestsSet.add("AI/ML");
+    suggestedInterestsSet.add("Generative AI");
+    suggestedDomainsSet.add("AI/ML");
+    suggestedRolesSet.add("AI Engineer Intern");
+    suggestedRolesSet.add("ML Engineer Intern");
+  }
+
+  if (
+    skillNames.has("Node.js") ||
+    skillNames.has("FastAPI") ||
+    skillNames.has("Django") ||
+    skillNames.has("Flask") ||
+    skillNames.has("Spring Boot") ||
+    skillNames.has("Go") ||
+    skillNames.has("Rust") ||
+    skillNames.has("PostgreSQL") ||
+    skillNames.has("MySQL") ||
+    skillNames.has("MongoDB") ||
+    skillNames.has("Kafka") ||
+    skillNames.has("Kubernetes") ||
+    skillNames.has("Docker") ||
+    /\b(backend|microservices|distributed systems|api|server|database)\b/i.test(corpusLower)
+  ) {
+    suggestedInterestsSet.add("Backend Engineering");
+    if (skillNames.has("Kafka") || skillNames.has("Kubernetes") || skillNames.has("Go") || skillNames.has("Rust")) {
+      suggestedInterestsSet.add("Distributed Systems");
+    }
+    suggestedDomainsSet.add("SaaS");
+    suggestedDomainsSet.add("B2B Technology");
+    suggestedRolesSet.add("Backend Developer Intern");
+  }
+
+  if (
+    skillNames.has("React.js") ||
+    skillNames.has("Next.js") ||
+    skillNames.has("Vue.js") ||
+    skillNames.has("Angular") ||
+    skillNames.has("Svelte") ||
+    skillNames.has("TypeScript") ||
+    skillNames.has("Tailwind CSS")
+  ) {
+    suggestedInterestsSet.add("Full-Stack Development");
+    suggestedDomainsSet.add("SaaS");
+    suggestedRolesSet.add("Full Stack Developer Intern");
+  }
+
+  if (skillNames.has("Flutter") || skillNames.has("React Native") || skillNames.has("Kotlin") || skillNames.has("Swift")) {
+    suggestedInterestsSet.add("Mobile Engineering");
+    suggestedDomainsSet.add("Consumer Tech");
+    suggestedRolesSet.add("Mobile Developer Intern");
+  }
+
+  if (/\b(fintech|payment|ledger|payout|banking|upi|wallet|credit|trading)\b/i.test(corpusLower)) {
+    suggestedInterestsSet.add("Fintech Infrastructure");
+    suggestedDomainsSet.add("Fintech");
+  }
+  if (/\b(health|medical|clinical|patient|triage|hospital|bio|pharma|diagnostic)\b/i.test(corpusLower)) {
+    suggestedInterestsSet.add("Health Informatics");
+    suggestedDomainsSet.add("Healthtech");
+  }
+  if (/\b(edtech|learning|student|course|classroom|curriculum|tutor)\b/i.test(corpusLower)) {
+    suggestedDomainsSet.add("Edtech");
+  }
+  if (/\b(ecommerce|e-commerce|marketplace|cart|checkout|retail|shopify|inventory)\b/i.test(corpusLower)) {
+    suggestedDomainsSet.add("E-commerce");
+  }
+  if (/\b(climate|solar|battery|ev|carbon|sustainability|energy|grid)\b/i.test(corpusLower)) {
+    suggestedDomainsSet.add("Climate Tech");
+  }
+  if (/\b(devtools|developer tool|ide|sdk|cli|compiler|observability|ci\/cd|kubernetes|terraform)\b/i.test(corpusLower)) {
+    suggestedInterestsSet.add("Developer Tools");
+    suggestedDomainsSet.add("Developer Tools");
+  }
+  if (suggestedRolesSet.size === 0 && (skills.length > 0 || projects.length > 0 || experiences.length > 0)) {
+    suggestedRolesSet.add("Software Engineer Intern");
+  } else if (skills.length > 0) {
+    suggestedRolesSet.add("Software Engineer Intern");
+  }
+
+  // Filter suggestions so already-extracted careerInterests aren't repeated
+  const existingInterestLower = new Set(careerInterests.map((x) => x.toLowerCase()));
+  const suggestedInterests = Array.from(suggestedInterestsSet)
+    .filter((s) => !existingInterestLower.has(s.toLowerCase()))
+    .slice(0, 8);
+  const suggestedDomains = Array.from(suggestedDomainsSet).slice(0, 5);
+  const suggestedRoles = Array.from(suggestedRolesSet).slice(0, 6);
 
   const locMatch = headerText.match(
     /\b(Bengaluru|Bangalore|Mumbai|New Delhi|Delhi|NCR|Gurugram|Gurgaon|Hyderabad|Pune|Chennai|Noida|Kolkata|Ahmedabad|Jaipur|Indore|Bhopal|Kochi|Chandigarh|Surat|India|Remote)\b/i
@@ -678,12 +768,13 @@ export function parseResumeText(rawText: string, engine = "deterministic"): Pars
   // Honest review flags for missing or ambiguous fields
   const reviewFlags: string[] = [];
   if (!fullName) reviewFlags.push("Full name could not be detected cleanly — please verify.");
-  if (!emailMatch) reviewFlags.push("No email address found in this resume — enter your email before saving.");
+  if (!emailMatch) reviewFlags.push("No email address found in this resume — enter your email before final save.");
   if (!phone) reviewFlags.push("Phone number not mentioned in resume (left empty).");
   if (educations.length === 0) reviewFlags.push("Education section could not be parsed — add your college/degree manually.");
   if (skills.length === 0) reviewFlags.push("No technical skills detected automatically — add your skills manually.");
   if (experiences.length === 0) reviewFlags.push("No work experience or internships section found.");
   if (projects.length === 0) reviewFlags.push("No projects section found.");
+  if (careerInterests.length === 0) reviewFlags.push("No explicit Interests section found — select or add interests in Step 04.");
 
   return {
     rawText,
@@ -704,7 +795,10 @@ export function parseResumeText(rawText: string, engine = "deterministic"): Pars
     certifications,
     achievements,
     careerInterests,
-    preferredRoles,
+    suggestedInterests,
+    preferredRoles: [],
+    suggestedRoles,
+    suggestedDomains,
     reviewFlags,
   };
 }

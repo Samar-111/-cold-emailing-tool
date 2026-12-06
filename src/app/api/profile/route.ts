@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -6,12 +7,13 @@ import {
   getActiveUser,
   isDemoProfile,
   safeJsonParse,
+  SESSION_COOKIE,
 } from "@/lib/default-user";
 import { recomputeUserMatches } from "@/lib/recompute-matches";
 
 const ProfileUpdateSchema = z.object({
-  fullName: z.string().min(1, "Full name is required").max(120),
-  email: z.string().email("Please enter a valid email address"),
+  fullName: z.string().max(120).optional().default(""),
+  email: z.string().max(160).optional().default(""),
   phone: z.string().max(40).optional().nullable(),
   location: z.string().max(120).optional().default(""),
   headline: z.string().max(200).optional().nullable(),
@@ -24,12 +26,17 @@ const ProfileUpdateSchema = z.object({
   preferredLocations: z.array(z.string()).default([]),
   preferredStages: z.array(z.string()).default([]),
   careerInterests: z.array(z.string()).default([]),
+  suggestedInterests: z.array(z.string()).default([]),
+  suggestedRoles: z.array(z.string()).default([]),
+  suggestedDomains: z.array(z.string()).default([]),
   achievements: z.array(z.string()).default([]),
   certifications: z.array(z.string()).default([]),
   resumeFileName: z.string().optional().nullable(),
   resumeText: z.string().optional().nullable(),
   onboardingComplete: z.boolean().optional(),
   clearDrafts: z.boolean().optional(),
+  ensureIsolatedSession: z.boolean().optional(),
+  skipRecompute: z.boolean().optional(),
   educations: z
     .array(
       z.object({
@@ -72,6 +79,16 @@ const ProfileUpdateSchema = z.object({
     .default([]),
 });
 
+function attachSessionCookie(res: NextResponse, userId: string) {
+  res.cookies.set(SESSION_COOKIE, userId, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+  return res;
+}
+
 export async function GET() {
   try {
     const user = await getActiveUser();
@@ -98,6 +115,9 @@ export async function GET() {
         preferredLocations: safeJsonParse<string[]>(p.preferredLocations, []),
         preferredStages: safeJsonParse<string[]>(p.preferredStages, []),
         careerInterests: safeJsonParse<string[]>(p.careerInterests, []),
+        suggestedInterests: safeJsonParse<string[]>(p.suggestedInterests, []),
+        suggestedRoles: safeJsonParse<string[]>(p.suggestedRoles, []),
+        suggestedDomains: safeJsonParse<string[]>(p.suggestedDomains, []),
         achievements: safeJsonParse<string[]>(p.achievements, []),
         certifications: safeJsonParse<string[]>(p.certifications, []),
         resumeFileName: p.resumeFileName,
@@ -121,8 +141,8 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
-    const user = await getActiveUser();
-    if (!user || !user.profile) {
+    const activeUser = await getActiveUser();
+    if (!activeUser || !activeUser.profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
 
@@ -137,131 +157,248 @@ export async function PUT(req: NextRequest) {
     }
 
     const data = parsed.data;
-    const profileId = user.profile.id;
-    const normalizedEmail = data.email.trim().toLowerCase();
+    const isFinalSave = data.onboardingComplete === true;
+    const cleanFullName = data.fullName.trim();
+    const cleanEmail = data.email.trim().toLowerCase();
 
-    // Check email collision if user switched email to another existing user's email
-    if (normalizedEmail !== user.email.toLowerCase()) {
-      const collision = await prisma.user.findUnique({ where: { email: normalizedEmail } });
-      if (collision && collision.id !== user.id) {
+    if (isFinalSave) {
+      if (cleanFullName.length < 2) {
         return NextResponse.json(
-          { error: "Another workspace already uses this email address." },
-          { status: 409 }
+          { error: "Full name is required before saving your profile." },
+          { status: 400 }
+        );
+      }
+      if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        return NextResponse.json(
+          { error: "Please enter a valid email address before saving your profile." },
+          { status: 400 }
         );
       }
     }
 
-    // Deduplicate skills case-insensitively
     const uniqueSkills = Array.from(
       new Map(data.skills.map((s) => [s.name.trim().toLowerCase(), s])).values()
     );
 
-    const nextResumeFileName =
-      data.resumeFileName !== undefined ? data.resumeFileName : user.profile.resumeFileName;
-    const nextResumeText =
-      data.resumeFileName === null
-        ? null
-        : data.resumeText !== undefined
-        ? data.resumeText
-        : user.profile.resumeText;
+    // If user is currently on the shared Demo workspace and uploads/edits a custom onboarding profile,
+    // isolate them into a fresh User session so Demo data never leaks and stays intact.
+    let targetUserId = activeUser.id;
+    let targetProfileId = activeUser.profile.id;
+    let switchedSession = false;
 
-    const ops = [
-      prisma.user.update({
-        where: { id: user.id },
-        data: { name: data.fullName.trim(), email: normalizedEmail },
-      }),
-      prisma.userProfile.update({
-        where: { id: profileId },
+    if (data.ensureIsolatedSession && isDemoProfile(activeUser)) {
+      const sessionEmail = `onboarding-${crypto.randomUUID()}@session.local`;
+      const created = await prisma.user.create({
         data: {
-          fullName: data.fullName.trim(),
-          email: normalizedEmail,
-          phone: data.phone ? data.phone.trim() : null,
-          location: data.location.trim(),
-          headline: data.headline?.trim() || null,
-          bio: data.bio?.trim() || null,
-          githubUrl: data.githubUrl?.trim() || null,
-          linkedinUrl: data.linkedinUrl?.trim() || null,
-          portfolioUrl: data.portfolioUrl?.trim() || null,
-          preferredDomains: JSON.stringify(data.preferredDomains),
-          preferredRoles: JSON.stringify(data.preferredRoles),
-          preferredLocations: JSON.stringify(data.preferredLocations),
-          preferredStages: JSON.stringify(data.preferredStages),
-          careerInterests: JSON.stringify(data.careerInterests),
-          achievements: JSON.stringify(data.achievements),
-          certifications: JSON.stringify(data.certifications),
-          resumeFileName: nextResumeFileName,
-          resumeText: nextResumeText,
-          onboardingComplete: data.onboardingComplete ?? true,
+          name: cleanFullName || "Candidate",
+          email: sessionEmail,
+          profile: {
+            create: {
+              fullName: cleanFullName,
+              email: cleanEmail,
+              phone: data.phone ? data.phone.trim() : null,
+              location: data.location.trim(),
+              headline: data.headline?.trim() || null,
+              bio: data.bio?.trim() || null,
+              githubUrl: data.githubUrl?.trim() || null,
+              linkedinUrl: data.linkedinUrl?.trim() || null,
+              portfolioUrl: data.portfolioUrl?.trim() || null,
+              preferredDomains: JSON.stringify(data.preferredDomains),
+              preferredRoles: JSON.stringify(data.preferredRoles),
+              preferredLocations: JSON.stringify(data.preferredLocations),
+              preferredStages: JSON.stringify(data.preferredStages),
+              careerInterests: JSON.stringify(data.careerInterests),
+              suggestedInterests: JSON.stringify(data.suggestedInterests),
+              suggestedRoles: JSON.stringify(data.suggestedRoles),
+              suggestedDomains: JSON.stringify(data.suggestedDomains),
+              achievements: JSON.stringify(data.achievements),
+              certifications: JSON.stringify(data.certifications),
+              resumeFileName: data.resumeFileName ?? null,
+              resumeText: data.resumeText ?? null,
+              onboardingComplete: data.onboardingComplete ?? false,
+            },
+          },
         },
-      }),
-      prisma.education.deleteMany({ where: { profileId } }),
-      ...(data.educations.length > 0
-        ? [
-            prisma.education.createMany({
-              data: data.educations.map((e) => ({
-                profileId,
-                institution: e.institution.trim(),
-                degree: e.degree.trim(),
-                fieldOfStudy: e.fieldOfStudy?.trim() || null,
-                graduationYear: e.graduationYear ?? null,
-                cgpa: e.cgpa?.trim() || null,
-              })),
-            }),
-          ]
-        : []),
-      prisma.experience.deleteMany({ where: { profileId } }),
-      ...(data.experiences.length > 0
-        ? [
-            prisma.experience.createMany({
-              data: data.experiences.map((ex) => ({
-                profileId,
-                company: ex.company.trim(),
-                role: ex.role.trim(),
-                duration: ex.duration?.trim() || null,
-                description: ex.description?.trim() || null,
-                isInternship: ex.isInternship,
-              })),
-            }),
-          ]
-        : []),
-      prisma.project.deleteMany({ where: { profileId } }),
-      ...(data.projects.length > 0
-        ? [
-            prisma.project.createMany({
-              data: data.projects.map((proj) => ({
-                profileId,
-                name: proj.name.trim(),
-                description: proj.description?.trim() || null,
-                techStack: JSON.stringify(proj.techStack),
-                url: proj.url?.trim() || null,
-              })),
-            }),
-          ]
-        : []),
-      prisma.skill.deleteMany({ where: { profileId } }),
-      ...(uniqueSkills.length > 0
-        ? [
-            prisma.skill.createMany({
-              data: uniqueSkills.map((s) => ({
-                profileId,
-                name: s.name.trim(),
-                category: s.category,
-              })),
-            }),
-          ]
-        : []),
-      ...(data.clearDrafts
-        ? [prisma.emailDraft.deleteMany({ where: { userId: user.id } })]
-        : []),
-    ];
+        include: { profile: true },
+      });
 
-    await prisma.$transaction(ops);
+      targetUserId = created.id;
+      targetProfileId = created.profile!.id;
+      switchedSession = true;
 
-    const recomputedCount = await recomputeUserMatches(user.id);
+      // Populate child tables in a single batch transaction
+      const childOps = [
+        ...(data.educations.length > 0
+          ? [
+              prisma.education.createMany({
+                data: data.educations.map((e) => ({
+                  profileId: targetProfileId,
+                  institution: e.institution.trim(),
+                  degree: e.degree.trim(),
+                  fieldOfStudy: e.fieldOfStudy?.trim() || null,
+                  graduationYear: e.graduationYear ?? null,
+                  cgpa: e.cgpa?.trim() || null,
+                })),
+              }),
+            ]
+          : []),
+        ...(data.experiences.length > 0
+          ? [
+              prisma.experience.createMany({
+                data: data.experiences.map((ex) => ({
+                  profileId: targetProfileId,
+                  company: ex.company.trim(),
+                  role: ex.role.trim(),
+                  duration: ex.duration?.trim() || null,
+                  description: ex.description?.trim() || null,
+                  isInternship: ex.isInternship,
+                })),
+              }),
+            ]
+          : []),
+        ...(data.projects.length > 0
+          ? [
+              prisma.project.createMany({
+                data: data.projects.map((proj) => ({
+                  profileId: targetProfileId,
+                  name: proj.name.trim(),
+                  description: proj.description?.trim() || null,
+                  techStack: JSON.stringify(proj.techStack),
+                  url: proj.url?.trim() || null,
+                })),
+              }),
+            ]
+          : []),
+        ...(uniqueSkills.length > 0
+          ? [
+              prisma.skill.createMany({
+                data: uniqueSkills.map((s) => ({
+                  profileId: targetProfileId,
+                  name: s.name.trim(),
+                  category: s.category,
+                })),
+              }),
+            ]
+          : []),
+      ];
+      if (childOps.length > 0) {
+        await prisma.$transaction(childOps);
+      }
+    } else {
+      const nextResumeFileName =
+        data.resumeFileName !== undefined
+          ? data.resumeFileName
+          : activeUser.profile.resumeFileName;
+      const nextResumeText =
+        data.resumeFileName === null
+          ? null
+          : data.resumeText !== undefined
+          ? data.resumeText
+          : activeUser.profile.resumeText;
+
+      const ops = [
+        prisma.user.update({
+          where: { id: targetUserId },
+          data: { name: cleanFullName || activeUser.name },
+        }),
+        prisma.userProfile.update({
+          where: { id: targetProfileId },
+          data: {
+            fullName: cleanFullName,
+            email: cleanEmail,
+            phone: data.phone ? data.phone.trim() : null,
+            location: data.location.trim(),
+            headline: data.headline?.trim() || null,
+            bio: data.bio?.trim() || null,
+            githubUrl: data.githubUrl?.trim() || null,
+            linkedinUrl: data.linkedinUrl?.trim() || null,
+            portfolioUrl: data.portfolioUrl?.trim() || null,
+            preferredDomains: JSON.stringify(data.preferredDomains),
+            preferredRoles: JSON.stringify(data.preferredRoles),
+            preferredLocations: JSON.stringify(data.preferredLocations),
+            preferredStages: JSON.stringify(data.preferredStages),
+            careerInterests: JSON.stringify(data.careerInterests),
+            suggestedInterests: JSON.stringify(data.suggestedInterests),
+            suggestedRoles: JSON.stringify(data.suggestedRoles),
+            suggestedDomains: JSON.stringify(data.suggestedDomains),
+            achievements: JSON.stringify(data.achievements),
+            certifications: JSON.stringify(data.certifications),
+            resumeFileName: nextResumeFileName,
+            resumeText: nextResumeText,
+            onboardingComplete: data.onboardingComplete ?? activeUser.profile.onboardingComplete,
+          },
+        }),
+        prisma.education.deleteMany({ where: { profileId: targetProfileId } }),
+        ...(data.educations.length > 0
+          ? [
+              prisma.education.createMany({
+                data: data.educations.map((e) => ({
+                  profileId: targetProfileId,
+                  institution: e.institution.trim(),
+                  degree: e.degree.trim(),
+                  fieldOfStudy: e.fieldOfStudy?.trim() || null,
+                  graduationYear: e.graduationYear ?? null,
+                  cgpa: e.cgpa?.trim() || null,
+                })),
+              }),
+            ]
+          : []),
+        prisma.experience.deleteMany({ where: { profileId: targetProfileId } }),
+        ...(data.experiences.length > 0
+          ? [
+              prisma.experience.createMany({
+                data: data.experiences.map((ex) => ({
+                  profileId: targetProfileId,
+                  company: ex.company.trim(),
+                  role: ex.role.trim(),
+                  duration: ex.duration?.trim() || null,
+                  description: ex.description?.trim() || null,
+                  isInternship: ex.isInternship,
+                })),
+              }),
+            ]
+          : []),
+        prisma.project.deleteMany({ where: { profileId: targetProfileId } }),
+        ...(data.projects.length > 0
+          ? [
+              prisma.project.createMany({
+                data: data.projects.map((proj) => ({
+                  profileId: targetProfileId,
+                  name: proj.name.trim(),
+                  description: proj.description?.trim() || null,
+                  techStack: JSON.stringify(proj.techStack),
+                  url: proj.url?.trim() || null,
+                })),
+              }),
+            ]
+          : []),
+        prisma.skill.deleteMany({ where: { profileId: targetProfileId } }),
+        ...(uniqueSkills.length > 0
+          ? [
+              prisma.skill.createMany({
+                data: uniqueSkills.map((s) => ({
+                  profileId: targetProfileId,
+                  name: s.name.trim(),
+                  category: s.category,
+                })),
+              }),
+            ]
+          : []),
+        ...(data.clearDrafts
+          ? [prisma.emailDraft.deleteMany({ where: { userId: targetUserId } })]
+          : []),
+      ];
+
+      await prisma.$transaction(ops);
+    }
+
+    const recomputedCount = data.skipRecompute
+      ? 0
+      : await recomputeUserMatches(targetUserId);
 
     const completion = computeProfileCompletion({
-      fullName: data.fullName.trim(),
-      email: normalizedEmail,
+      fullName: cleanFullName,
+      email: cleanEmail,
       location: data.location.trim(),
       bio: data.bio?.trim() || null,
       githubUrl: data.githubUrl?.trim() || null,
@@ -274,11 +411,17 @@ export async function PUT(req: NextRequest) {
       skills: uniqueSkills,
     });
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
+      userId: targetUserId,
+      isDemo: false,
       recomputedMatches: recomputedCount,
       completion,
     });
+    if (switchedSession) {
+      attachSessionCookie(res, targetUserId);
+    }
+    return res;
   } catch (error) {
     console.error("PUT /api/profile error:", error);
     return NextResponse.json({ error: "Failed to save profile" }, { status: 500 });
@@ -291,6 +434,29 @@ export async function DELETE() {
     if (!user || !user.profile) {
       return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     }
+
+    // If clicking Clear Profile / Start Blank from Demo mode, spin up an isolated clean workspace
+    if (isDemoProfile(user)) {
+      const sessionEmail = `onboarding-${crypto.randomUUID()}@session.local`;
+      const created = await prisma.user.create({
+        data: {
+          name: "Candidate",
+          email: sessionEmail,
+          profile: {
+            create: {
+              fullName: "",
+              email: "",
+              location: "",
+              onboardingComplete: false,
+            },
+          },
+        },
+      });
+      await recomputeUserMatches(created.id);
+      const res = NextResponse.json({ success: true, userId: created.id, isDemo: false });
+      return attachSessionCookie(res, created.id);
+    }
+
     const profileId = user.profile.id;
 
     await prisma.$transaction([
@@ -302,6 +468,8 @@ export async function DELETE() {
       prisma.userProfile.update({
         where: { id: profileId },
         data: {
+          fullName: "",
+          email: "",
           phone: null,
           location: "",
           headline: null,
@@ -314,6 +482,9 @@ export async function DELETE() {
           preferredLocations: "[]",
           preferredStages: "[]",
           careerInterests: "[]",
+          suggestedInterests: "[]",
+          suggestedRoles: "[]",
+          suggestedDomains: "[]",
           achievements: "[]",
           certifications: "[]",
           resumeFileName: null,
@@ -324,7 +495,7 @@ export async function DELETE() {
     ]);
 
     await recomputeUserMatches(user.id);
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, userId: user.id, isDemo: false });
   } catch (error) {
     console.error("DELETE /api/profile error:", error);
     return NextResponse.json({ error: "Failed to clear profile" }, { status: 500 });

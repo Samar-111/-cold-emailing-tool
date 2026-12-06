@@ -40,6 +40,9 @@ model UserProfile {
   preferredLocations String       @default("[]") // JSON string array
   preferredStages    String       @default("[]") // JSON string array
   careerInterests    String       @default("[]") // JSON string array
+  suggestedInterests String       @default("[]") // JSON string array (resume-derived suggestions)
+  suggestedRoles     String       @default("[]") // JSON string array (resume-derived suggestions)
+  suggestedDomains   String       @default("[]") // JSON string array (resume-derived suggestions)
   resumeFileName     String?
   resumeText         String?
   achievements       String       @default("[]") // JSON string array

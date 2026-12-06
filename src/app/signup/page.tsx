@@ -111,7 +111,7 @@ export default function SignupPage() {
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Samar Anand"
+              placeholder="Your full name"
               className="mt-1.5 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3.5 py-2.5 text-sm text-zinc-900 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-100"
             />
           </div>

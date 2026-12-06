@@ -42,9 +42,9 @@ export async function getActiveUser(explicitUserId?: string) {
   return user;
 }
 
-export function isDemoProfile(user: { email: string; profile?: { resumeFileName?: string | null } | null } | null): boolean {
+export function isDemoProfile(user: { email: string } | null): boolean {
   if (!user) return false;
-  return user.email.toLowerCase() === DEMO_USER_EMAIL && !user.profile?.resumeFileName;
+  return user.email.toLowerCase() === DEMO_USER_EMAIL;
 }
 
 export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {

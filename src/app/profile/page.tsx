@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   UploadCloud,
@@ -17,7 +17,7 @@ import {
   Award,
   Info,
 } from "lucide-react";
-import type { ParsedResumeData } from "@/lib/types";
+import { OnboardingProvider, useOnboarding } from "@/components/profile/OnboardingContext";
 import {
   EASE_EDITORIAL,
   MotionButton,
@@ -25,50 +25,6 @@ import {
   Reveal,
   SPRING_SNAPPY,
 } from "@/components/motion";
-
-interface ProfileFormState {
-  fullName: string;
-  email: string;
-  phone: string;
-  location: string;
-  headline: string;
-  bio: string;
-  githubUrl: string;
-  linkedinUrl: string;
-  portfolioUrl: string;
-  preferredDomains: string[];
-  preferredRoles: string[];
-  preferredLocations: string[];
-  preferredStages: string[];
-  careerInterests: string[];
-  achievements: string[];
-  certifications: string[];
-  resumeFileName: string | null;
-  resumeText: string | null;
-  educations: Array<{
-    institution: string;
-    degree: string;
-    fieldOfStudy: string;
-    graduationYear: number | null;
-    cgpa: string;
-  }>;
-  experiences: Array<{
-    company: string;
-    role: string;
-    duration: string;
-    description: string;
-    isInternship: boolean;
-  }>;
-  projects: Array<{
-    name: string;
-    description: string;
-    techStack: string[];
-  }>;
-  skills: Array<{
-    name: string;
-    category: string;
-  }>;
-}
 
 const STEPS = [
   { id: 1, title: "Upload & review resume", short: "Resume" },
@@ -79,26 +35,30 @@ const STEPS = [
   { id: 6, title: "Review profile", short: "Review" },
 ];
 
-const SUGGESTED_INTERESTS = [
-  "Backend Engineering",
+const GENERAL_INTEREST_OPTIONS = [
   "Software Development",
-  "AI/ML",
-  "Generative AI",
-  "LLM Applications",
-  "Full-Stack Development",
-  "AI-powered products",
-  "Developer Tools",
-  "Distributed Systems",
   "Product Engineering",
+  "Backend Engineering",
+  "Full-Stack Development",
+  "Frontend Engineering",
+  "Distributed Systems",
+  "Cloud & DevOps",
+  "AI/ML",
+  "Data Engineering",
+  "Developer Tools",
+  "Fintech Infrastructure",
+  "Mobile Engineering",
 ];
 
-const SUGGESTED_ROLES = [
+const GENERAL_ROLE_OPTIONS = [
   "Software Engineer Intern",
   "Backend Developer Intern",
   "Full Stack Developer Intern",
+  "Frontend Developer Intern",
   "AI Engineer Intern",
-  "Founding Engineer Intern",
   "ML Engineer Intern",
+  "DevOps / Cloud Intern",
+  "Founding Engineer Intern",
 ];
 
 const STARTUP_INDUSTRIES = [
@@ -111,6 +71,7 @@ const STARTUP_INDUSTRIES = [
   "B2B Technology",
   "E-commerce",
   "Climate Tech",
+  "Consumer Tech",
 ];
 
 const SUGGESTED_LOCATIONS = [
@@ -125,405 +86,45 @@ const SUGGESTED_LOCATIONS = [
   "Remote",
 ];
 
-function emptyProfileForm(accountEmail = "", accountName = ""): ProfileFormState {
-  return {
-    fullName: accountName,
-    email: accountEmail,
-    phone: "",
-    location: "",
-    headline: "",
-    bio: "",
-    githubUrl: "",
-    linkedinUrl: "",
-    portfolioUrl: "",
-    preferredDomains: [],
-    preferredRoles: [],
-    preferredLocations: [],
-    preferredStages: [],
-    careerInterests: [],
-    achievements: [],
-    certifications: [],
-    resumeFileName: null,
-    resumeText: null,
-    educations: [],
-    experiences: [],
-    projects: [],
-    skills: [],
-  };
-}
+function OnboardingWizardContent() {
+  const {
+    profile,
+    updateProfile,
+    step,
+    direction,
+    goToStep,
+    loading,
+    parsing,
+    saving,
+    completion,
+    parseError,
+    setParseError,
+    feedback,
+    uploadResume,
+    saveProfile,
+    resetBlankProfile,
+  } = useOnboarding();
 
-function buildStateFromParsedResume(
-  fileName: string,
-  p: ParsedResumeData
-): ProfileFormState {
-  return {
-    fullName: p.fullName || "",
-    email: p.email || "",
-    phone: p.phone || "",
-    location: p.location || "",
-    headline: p.headline || "",
-    bio: p.bio || "",
-    githubUrl: p.githubUrl || "",
-    linkedinUrl: p.linkedinUrl || "",
-    portfolioUrl: p.portfolioUrl || "",
-    preferredDomains: [],
-    preferredRoles: p.preferredRoles || [],
-    preferredLocations: p.location ? [p.location] : [],
-    preferredStages: [],
-    careerInterests: p.careerInterests || [],
-    achievements: p.achievements || [],
-    certifications: p.certifications || [],
-    resumeFileName: fileName,
-    resumeText: p.rawText || null,
-    educations: (p.educations || []).map((e) => ({
-      institution: e.institution,
-      degree: e.degree,
-      fieldOfStudy: e.fieldOfStudy || "",
-      graduationYear: e.graduationYear ?? null,
-      cgpa: e.cgpa || "",
-    })),
-    experiences: (p.experiences || []).map((e) => ({
-      company: e.company,
-      role: e.role,
-      duration: e.duration || "",
-      description: e.description || "",
-      isInternship: e.isInternship,
-    })),
-    projects: (p.projects || []).map((pr) => ({
-      name: pr.name,
-      description: pr.description || "",
-      techStack: pr.techStack || [],
-    })),
-    skills: p.skills || [],
-  };
-}
-
-export default function ProfileOnboardingPage() {
-  const [step, setStep] = useState(1);
-  const [direction, setDirection] = useState(1);
-  const [form, setForm] = useState<ProfileFormState | null>(null);
-  const [isDemo, setIsDemo] = useState(false);
-  const [completion, setCompletion] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [parsing, setParsing] = useState(false);
   const [dragActive, setDragActive] = useState(false);
-
-  // Parsed resume staging state — strictly isolated from previous user/demo profile
-  const [reviewDraft, setReviewDraft] = useState<ProfileFormState | null>(null);
-  const [parseMeta, setParseMeta] = useState<{
-    uploadId: string;
-    fileName: string;
-    fileHash: string;
-    engine: string;
-    isDuplicate: boolean;
-    reviewFlags: string[];
-  } | null>(null);
-  const [parseError, setParseError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
-    null
-  );
-
-  // Stale request & duplicate tracking refs
-  const uploadSeqRef = useRef(0);
-  const abortRef = useRef<AbortController | null>(null);
-  const lastFileHashRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [newSkill, setNewSkill] = useState("");
   const [newCert, setNewCert] = useState("");
   const [newInterest, setNewInterest] = useState("");
-  const [reviewSkillInput, setReviewSkillInput] = useState("");
-  const [reviewCertInput, setReviewCertInput] = useState("");
-  const [reviewInterestInput, setReviewInterestInput] = useState("");
 
-  useEffect(() => {
-    fetch("/api/profile", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d.error) {
-          setForm(emptyProfileForm());
-          setLoading(false);
-          return;
-        }
-        setIsDemo(Boolean(d.isDemo));
-        setForm({
-          fullName: d.fullName || "",
-          email: d.email || "",
-          phone: d.phone || "",
-          location: d.location || "",
-          headline: d.headline || "",
-          bio: d.bio || "",
-          githubUrl: d.githubUrl || "",
-          linkedinUrl: d.linkedinUrl || "",
-          portfolioUrl: d.portfolioUrl || "",
-          preferredDomains: d.preferredDomains || [],
-          preferredRoles: d.preferredRoles || [],
-          preferredLocations: d.preferredLocations || [],
-          preferredStages: d.preferredStages || [],
-          careerInterests: d.careerInterests || [],
-          achievements: d.achievements || [],
-          certifications: d.certifications || [],
-          resumeFileName: d.resumeFileName || null,
-          resumeText: null,
-          educations: (d.educations || []).map((e: Record<string, unknown>) => ({
-            institution: String(e.institution || ""),
-            degree: String(e.degree || ""),
-            fieldOfStudy: String(e.fieldOfStudy || ""),
-            graduationYear: typeof e.graduationYear === "number" ? e.graduationYear : null,
-            cgpa: String(e.cgpa || ""),
-          })),
-          experiences: (d.experiences || []).map((e: Record<string, unknown>) => ({
-            company: String(e.company || ""),
-            role: String(e.role || ""),
-            duration: String(e.duration || ""),
-            description: String(e.description || ""),
-            isInternship: Boolean(e.isInternship ?? true),
-          })),
-          projects: (d.projects || []).map((p: Record<string, unknown>) => ({
-            name: String(p.name || ""),
-            description: String(p.description || ""),
-            techStack: Array.isArray(p.techStack) ? (p.techStack as string[]) : [],
-          })),
-          skills: d.skills || [],
-        });
-        setCompletion(d.completion || 0);
-        setLoading(false);
-      })
-      .catch(() => {
-        setForm(emptyProfileForm());
-        setLoading(false);
-      });
-  }, []);
-
-  function goToStep(nextStep: number) {
-    setDirection(nextStep >= step ? 1 : -1);
-    setStep(nextStep);
-  }
-
-  async function handleResumeUpload(file: File) {
-    // Immediate clear of any stale previous parse preview or error
-    setParseError(null);
-    setReviewDraft(null);
-    setParseMeta(null);
-    setFeedback(null);
-
-    // Client-side pre-checks before network call
-    const lower = file.name.toLowerCase();
-    const validExt = lower.endsWith(".pdf") || lower.endsWith(".docx") || lower.endsWith(".txt");
-    if (!validExt) {
-      setParseError(
-        `Unsupported format ("${file.name}"). Please upload a .pdf, .docx, or .txt resume.`
-      );
-      return;
-    }
-    if (file.size === 0) {
-      setParseError(`"${file.name}" is empty (0 bytes). Please upload a valid resume file.`);
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setParseError(`"${file.name}" exceeds the 5 MB file limit.`);
-      return;
-    }
-
-    // Abort any older in-flight parse so stale responses cannot overwrite newer uploads
-    if (abortRef.current) {
-      abortRef.current.abort();
-    }
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    uploadSeqRef.current += 1;
-    const seq = uploadSeqRef.current;
-    const uploadId =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `up-${Date.now()}-${seq}`;
-
-    setParsing(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("uploadId", uploadId);
-
-      const res = await fetch("/api/resume/parse", {
-        method: "POST",
-        body: fd,
-        cache: "no-store",
-        signal: controller.signal,
-      });
-
-      // Discard stale response if user triggered a newer upload while waiting
-      if (seq !== uploadSeqRef.current) return;
-
-      const data = await res.json();
-      if (!res.ok) {
-        setParseError(data.error || "Resume parsing failed.");
-        setFeedback({ type: "error", text: data.error || "Resume parsing failed." });
-        return;
-      }
-
-      const parsed = data.parsed as ParsedResumeData;
-      const fileHash = String(data.fileHash || "");
-      const isDuplicate = Boolean(fileHash && lastFileHashRef.current === fileHash);
-      if (fileHash) lastFileHashRef.current = fileHash;
-
-      // Build editable review state EXCLUSIVELY from the newly uploaded file (NO demo/old fallback!)
-      const extractedState = buildStateFromParsedResume(data.fileName, parsed);
-
-      setReviewDraft(extractedState);
-      setParseMeta({
-        uploadId: data.uploadId || uploadId,
-        fileName: data.fileName,
-        fileHash,
-        engine: parsed.engine,
-        isDuplicate,
-        reviewFlags: parsed.reviewFlags || [],
-      });
-
-      setFeedback({
-        type: "success",
-        text: isDuplicate
-          ? `Re-parsed "${data.fileName}" freshly (${parsed.engine}). Review below and save.`
-          : `Successfully extracted structured profile from "${data.fileName}" (${parsed.engine}).`,
-      });
-    } catch (err) {
-      if ((err as Error)?.name === "AbortError") return;
-      if (seq !== uploadSeqRef.current) return;
-      const msg = "Network or server error while reading your resume. Please try again.";
-      setParseError(msg);
-      setFeedback({ type: "error", text: msg });
-    } finally {
-      if (seq === uploadSeqRef.current) {
-        setParsing(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      }
-    }
-  }
-
-  async function saveProfileStateToServer(
-    nextForm: ProfileFormState,
-    options?: { clearDrafts?: boolean; navigateToStep?: number }
-  ) {
-    if (!nextForm.fullName.trim()) {
-      setFeedback({
-        type: "error",
-        text: "Please enter a Full Name before saving your profile.",
-      });
-      return false;
-    }
-    if (!nextForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextForm.email.trim())) {
-      setFeedback({
-        type: "error",
-        text: "Please enter a valid Email address before saving your profile (not found in resume).",
-      });
-      return false;
-    }
-
-    setSaving(true);
-    setFeedback(null);
-    try {
-      const res = await fetch("/api/profile", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({
-          ...nextForm,
-          onboardingComplete: true,
-          clearDrafts: Boolean(options?.clearDrafts),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: "error", text: data.error || "Could not save profile." });
-        return false;
-      }
-
-      setForm(nextForm);
-      setIsDemo(false);
-      setCompletion(data.completion);
-      if (options?.clearDrafts) {
-        setReviewDraft(null);
-        setParseMeta(null);
-      }
-      if (typeof options?.navigateToStep === "number") {
-        goToStep(options.navigateToStep);
-      }
-
-      window.dispatchEvent(new Event("fr-profile-updated"));
-      setFeedback({
-        type: "success",
-        text: `Saved ${nextForm.fullName}'s profile (${data.completion}% complete) and recomputed matches across ${data.recomputedMatches} founders.`,
-      });
-      return true;
-    } catch {
-      setFeedback({ type: "error", text: "Network error saving profile." });
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSaveExtractedReview() {
-    if (!reviewDraft) return;
-    await saveProfileStateToServer(reviewDraft, {
-      clearDrafts: true,
-      navigateToStep: 6,
-    });
-  }
-
-  function handleContinueInWizardWithReview() {
-    if (!reviewDraft) return;
-    // Completely replace form with extracted review state — zero inheritance of old/demo fields
-    setForm(reviewDraft);
-    setReviewDraft(null);
-    setParseMeta(null);
-    goToStep(2);
-  }
-
-  async function handleResetBlankProfile() {
-    setSaving(true);
-    setFeedback(null);
-    try {
-      const res = await fetch("/api/profile", { method: "DELETE", cache: "no-store" });
-      if (res.ok && form) {
-        const blank = emptyProfileForm(form.email, "");
-        setForm(blank);
-        setReviewDraft(null);
-        setParseMeta(null);
-        setParseError(null);
-        setCompletion(0);
-        setIsDemo(false);
-        window.dispatchEvent(new Event("fr-profile-updated"));
-        setFeedback({
-          type: "success",
-          text: "Cleared previous profile data. Upload a resume or enter your details manually.",
-        });
-      }
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function toggleArrayChip(
+  function toggleChip(
     field: "careerInterests" | "preferredRoles" | "preferredDomains" | "preferredLocations",
     value: string
   ) {
-    if (!form) return;
-    const current = form[field];
+    if (!profile) return;
+    const current = profile[field];
     const exists = current.includes(value);
-    setForm({
-      ...form,
+    updateProfile({
       [field]: exists ? current.filter((x) => x !== value) : [...current, value],
     });
   }
 
-  async function handleSaveProfile() {
-    if (!form) return;
-    await saveProfileStateToServer(form, { clearDrafts: false });
-  }
-
-  if (loading || !form) {
+  if (loading || !profile) {
     return (
       <div className="mx-auto max-w-4xl space-y-6">
         <div className="h-24 animate-pulse rounded-2xl bg-stone-200/60" />
@@ -533,6 +134,30 @@ export default function ProfileOnboardingPage() {
   }
 
   const progressPct = Math.round((step / STEPS.length) * 100);
+  const hasExtractedResume = Boolean(profile.resumeFileName);
+
+  // Separate extracted/selected interests from dynamically suggested ones
+  const selectedInterestsSet = new Set(profile.careerInterests.map((x) => x.toLowerCase()));
+  const resumeSuggestedInterests = profile.suggestedInterests.filter(
+    (x) => !selectedInterestsSet.has(x.toLowerCase())
+  );
+  const generalUnselectedInterests = GENERAL_INTEREST_OPTIONS.filter(
+    (x) =>
+      !selectedInterestsSet.has(x.toLowerCase()) &&
+      !profile.suggestedInterests.some((s) => s.toLowerCase() === x.toLowerCase())
+  );
+
+  const selectedRolesSet = new Set(profile.preferredRoles.map((x) => x.toLowerCase()));
+  const resumeSuggestedRoles = profile.suggestedRoles.filter(
+    (x) => !selectedRolesSet.has(x.toLowerCase())
+  );
+  const generalUnselectedRoles = GENERAL_ROLE_OPTIONS.filter(
+    (x) =>
+      !selectedRolesSet.has(x.toLowerCase()) &&
+      !profile.suggestedRoles.some((s) => s.toLowerCase() === x.toLowerCase())
+  );
+
+  const suggestedDomainSet = new Set(profile.suggestedDomains.map((d) => d.toLowerCase()));
 
   return (
     <div className="mx-auto max-w-4xl space-y-7">
@@ -543,15 +168,15 @@ export default function ProfileOnboardingPage() {
               Build your profile
             </h1>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Step {step} of {STEPS.length} — {STEPS[step - 1].title}. Your profile drives every
-              match explanation and introduction.
+              Step {step} of {STEPS.length} — {STEPS[step - 1].title}. One shared profile drives
+              every step, match score, and email draft.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleResetBlankProfile}
-              disabled={saving}
+              onClick={resetBlankProfile}
+              disabled={saving || parsing}
               className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-stone-50 hover:text-zinc-900"
               title="Clear all profile fields to start fresh"
             >
@@ -566,18 +191,18 @@ export default function ProfileOnboardingPage() {
         </div>
       </Reveal>
 
-      {isDemo && (
+      {profile.isDemo && (
         <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200/90 bg-amber-50/80 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center">
           <div className="flex items-start gap-2.5 sm:items-center">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 sm:mt-0" />
             <span>
-              Viewing the pre-seeded <strong>Demo Profile</strong>. Uploading a resume below
-              extracts your file from scratch and replaces demo details cleanly.
+              Viewing the pre-seeded <strong>Demo Profile</strong>. Uploading your resume below
+              creates an isolated onboarding session and replaces all steps with your extracted data.
             </span>
           </div>
           <button
             type="button"
-            onClick={handleResetBlankProfile}
+            onClick={resetBlankProfile}
             disabled={saving}
             className="shrink-0 rounded-lg border border-amber-300 bg-white px-3 py-1 font-medium text-amber-900 hover:bg-amber-100/60"
           >
@@ -629,7 +254,7 @@ export default function ProfileOnboardingPage() {
 
       <MotionToast message={feedback} />
 
-      {/* Direction-Aware Horizontal Step Transitions */}
+      {/* Direction-Aware Step Views Reading From Single Shared Onboarding Profile */}
       <AnimatePresence mode="wait" custom={direction}>
         <motion.div
           key={step}
@@ -640,7 +265,7 @@ export default function ProfileOnboardingPage() {
           transition={{ duration: 0.24, ease: EASE_EDITORIAL }}
           className="rounded-2xl border border-stone-200/90 bg-white/95 p-6 shadow-xs backdrop-blur-xs sm:p-8"
         >
-          {/* STEP 1: Upload + Live Editable Review */}
+          {/* STEP 01: Upload Resume + Live Editable Review of Shared Profile */}
           {step === 1 && (
             <div className="space-y-6">
               <div>
@@ -648,8 +273,8 @@ export default function ProfileOnboardingPage() {
                   Upload your resume
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-                  Drag and drop a PDF, DOCX, or TXT resume (up to 5 MB). Fields are extracted
-                  strictly from your uploaded file—never filled with someone else&apos;s defaults.
+                  Drag and drop a PDF, DOCX, or TXT resume (up to 5 MB). Uploading immediately
+                  populates and saves your shared onboarding profile across every step below.
                 </p>
               </div>
 
@@ -665,7 +290,7 @@ export default function ProfileOnboardingPage() {
                   e.preventDefault();
                   setDragActive(false);
                   const f = e.dataTransfer.files?.[0];
-                  if (f) handleResumeUpload(f);
+                  if (f) uploadResume(f);
                 }}
                 className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
                   dragActive
@@ -682,14 +307,14 @@ export default function ProfileOnboardingPage() {
                 </motion.div>
                 <span className="mt-3 text-sm font-semibold text-zinc-900">
                   {parsing
-                    ? "Extracting text and structuring resume..."
+                    ? "Extracting text and updating your onboarding profile..."
                     : "Drop your resume here, or click to browse"}
                 </span>
                 <span className="mt-1 text-xs text-zinc-500">PDF, DOCX, or TXT · Max 5 MB</span>
-                {form.resumeFileName && !reviewDraft && (
-                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] text-zinc-600">
+                {profile.resumeFileName && (
+                  <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-[11px] font-medium text-indigo-800">
                     <FileText className="h-3 w-3 text-indigo-600" />
-                    Saved resume file: {form.resumeFileName}
+                    Active resume: {profile.resumeFileName}
                   </span>
                 )}
                 <input
@@ -700,12 +325,15 @@ export default function ProfileOnboardingPage() {
                   disabled={parsing}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) handleResumeUpload(file);
+                    if (file) {
+                      uploadResume(file);
+                      e.target.value = "";
+                    }
                   }}
                 />
               </motion.label>
 
-              {/* Explicit Error State — Never falls back to prefilled data */}
+              {/* Explicit Error State */}
               {parseError && (
                 <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-5 space-y-3">
                   <div className="flex items-start gap-2.5 text-rose-900">
@@ -730,7 +358,7 @@ export default function ProfileOnboardingPage() {
                       type="button"
                       onClick={() => {
                         setParseError(null);
-                        if (isDemo) handleResetBlankProfile();
+                        if (profile.isDemo) resetBlankProfile();
                         goToStep(2);
                       }}
                       className="rounded-xl border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-medium text-rose-900 hover:bg-rose-100/50"
@@ -741,578 +369,117 @@ export default function ProfileOnboardingPage() {
                 </div>
               )}
 
-              {/* Editable Extracted Resume Review Screen */}
-              <AnimatePresence>
-                {reviewDraft && parseMeta && (
-                  <motion.div
-                    key={parseMeta.uploadId}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    className="rounded-2xl border border-indigo-200 bg-indigo-50/45 p-5 space-y-5"
-                  >
-                    {/* Header Banner */}
-                    <div className="flex flex-col justify-between gap-3 border-b border-indigo-200/70 pb-4 sm:flex-row sm:items-center">
-                      <div>
-                        <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
-                          <Sparkles className="h-4 w-4 text-indigo-700" />
-                          Extracted from {parseMeta.fileName}
+              {/* Live Editable View of Shared Profile After Extraction */}
+              {hasExtractedResume && (
+                <div className="rounded-2xl border border-indigo-200 bg-indigo-50/45 p-5 space-y-4">
+                  <div className="flex flex-col justify-between gap-3 border-b border-indigo-200/70 pb-3 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
+                        <Sparkles className="h-4 w-4 text-indigo-700" />
+                        Active profile loaded from {profile.resumeFileName}
+                        {profile.parseEngine && (
                           <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-indigo-700">
-                            {parseMeta.engine}
+                            {profile.parseEngine}
                           </span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-indigo-900/75">
-                          Review and edit any extracted field below before saving. Unmentioned fields
-                          stay empty rather than copied from another profile.
-                        </p>
+                        )}
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <MotionButton
-                          type="button"
-                          onClick={handleSaveExtractedReview}
-                          disabled={saving}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-700 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-800 disabled:opacity-60"
-                        >
-                          <Save className="h-3.5 w-3.5" />
-                          {saving ? "Saving..." : "Save & Replace Profile"}
-                        </MotionButton>
-                        <button
-                          type="button"
-                          onClick={handleContinueInWizardWithReview}
-                          className="rounded-xl border border-indigo-300 bg-white px-3.5 py-2 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
-                        >
-                          Edit in full wizard →
-                        </button>
+                      <p className="mt-0.5 text-[11px] text-indigo-900/75">
+                        Every step (02 Details → 06 Review) now reads from and edits this exact
+                        profile. Click Continue to walk through each step.
+                      </p>
+                    </div>
+                  </div>
+
+                  {profile.isDuplicateUpload && (
+                    <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-900">
+                      Same file uploaded again — re-extracted freshly from file bytes (upload ID:{" "}
+                      <code className="font-mono">{profile.uploadId?.slice(0, 8)}</code>).
+                    </div>
+                  )}
+
+                  {profile.reviewFlags.length > 0 && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-950 space-y-1">
+                      <div className="flex items-center gap-1.5 font-semibold">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
+                        Review notes (nothing invented)
                       </div>
+                      <ul className="list-disc space-y-0.5 pl-5 text-[11px] text-amber-900">
+                        {profile.reviewFlags.map((flag) => (
+                          <li key={flag}>{flag}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Quick Summary / Inline Correction Grid */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-indigo-100 bg-white p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-zinc-800">Identity & Contact</div>
+                      <input
+                        value={profile.fullName}
+                        placeholder="Full name *"
+                        onChange={(e) => updateProfile({ fullName: e.target.value })}
+                        className="w-full rounded border border-stone-200 bg-[#FAF9F7] px-2 py-1 text-xs font-medium"
+                      />
+                      <input
+                        type="email"
+                        value={profile.email}
+                        placeholder="Email *"
+                        onChange={(e) => updateProfile({ email: e.target.value })}
+                        className="w-full rounded border border-stone-200 bg-[#FAF9F7] px-2 py-1 text-xs"
+                      />
+                      <input
+                        value={profile.phone}
+                        placeholder="Phone (not provided)"
+                        onChange={(e) => updateProfile({ phone: e.target.value })}
+                        className="w-full rounded border border-stone-200 bg-[#FAF9F7] px-2 py-1 text-xs"
+                      />
                     </div>
 
-                    {parseMeta.isDuplicate && (
-                      <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[11px] text-sky-900">
-                        Same file uploaded again — re-extracted freshly from file bytes (upload ID:{" "}
-                        <code className="font-mono">{parseMeta.uploadId.slice(0, 8)}</code>).
+                    <div className="rounded-xl border border-indigo-100 bg-white p-3.5 text-xs space-y-1.5">
+                      <div className="font-semibold text-zinc-800">
+                        Education ({profile.educations.length}) & Skills ({profile.skills.length})
                       </div>
-                    )}
-
-                    {/* Ambiguity / Missing Info Review Flags */}
-                    {parseMeta.reviewFlags.length > 0 && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50/90 p-3 text-xs text-amber-950 space-y-1">
-                        <div className="font-semibold flex items-center gap-1.5">
-                          <AlertTriangle className="h-3.5 w-3.5 text-amber-700" />
-                          Review notes (nothing invented)
-                        </div>
-                        <ul className="list-disc pl-5 text-[11px] space-y-0.5 text-amber-900">
-                          {parseMeta.reviewFlags.map((flag) => (
-                            <li key={flag}>{flag}</li>
-                          ))}
-                        </ul>
+                      <div className="text-[11px] text-zinc-600">
+                        {profile.educations[0]
+                          ? `${profile.educations[0].degree} — ${profile.educations[0].institution}`
+                          : "No education parsed"}
                       </div>
-                    )}
-
-                    {/* 1. Personal Information */}
-                    <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-3">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                        Personal Information
-                      </div>
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">Full Name *</label>
-                          <input
-                            value={reviewDraft.fullName}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, fullName: e.target.value })
-                            }
-                            placeholder="Not detected — enter full name"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">Email *</label>
-                          <input
-                            type="email"
-                            value={reviewDraft.email}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, email: e.target.value })
-                            }
-                            placeholder="Not provided — enter email to save"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">Phone</label>
-                          <input
-                            value={reviewDraft.phone}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, phone: e.target.value })
-                            }
-                            placeholder="Not provided"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">Location</label>
-                          <input
-                            value={reviewDraft.location}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, location: e.target.value })
-                            }
-                            placeholder="Not provided"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">GitHub URL</label>
-                          <input
-                            value={reviewDraft.githubUrl}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, githubUrl: e.target.value })
-                            }
-                            placeholder="Not provided"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-[11px] font-medium text-zinc-600">LinkedIn URL</label>
-                          <input
-                            value={reviewDraft.linkedinUrl}
-                            onChange={(e) =>
-                              setReviewDraft({ ...reviewDraft, linkedinUrl: e.target.value })
-                            }
-                            placeholder="Not provided"
-                            className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-medium text-zinc-600">Summary / Bio</label>
-                        <textarea
-                          rows={2}
-                          value={reviewDraft.bio}
-                          onChange={(e) => setReviewDraft({ ...reviewDraft, bio: e.target.value })}
-                          placeholder="Not provided in resume"
-                          className="mt-1 w-full rounded-lg border border-stone-200 bg-[#FAF9F7] px-3 py-1.5 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* 2. Education */}
-                    <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                          Education ({reviewDraft.educations.length})
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setReviewDraft({
-                              ...reviewDraft,
-                              educations: [
-                                ...reviewDraft.educations,
-                                {
-                                  institution: "",
-                                  degree: "",
-                                  fieldOfStudy: "",
-                                  graduationYear: null,
-                                  cgpa: "",
-                                },
-                              ],
-                            })
-                          }
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 hover:underline"
-                        >
-                          <Plus className="h-3 w-3" /> Add education
-                        </button>
-                      </div>
-                      {reviewDraft.educations.length === 0 ? (
-                        <div className="text-xs text-zinc-400">No education entries detected.</div>
-                      ) : (
-                        reviewDraft.educations.map((ed, idx) => (
-                          <div
-                            key={idx}
-                            className="grid grid-cols-1 gap-2 rounded-lg border border-stone-200 bg-[#FAF9F7] p-2.5 sm:grid-cols-12"
-                          >
-                            <input
-                              value={ed.institution}
-                              placeholder="College / University"
-                              onChange={(e) => {
-                                const next = [...reviewDraft.educations];
-                                next[idx] = { ...next[idx], institution: e.target.value };
-                                setReviewDraft({ ...reviewDraft, educations: next });
-                              }}
-                              className="rounded border border-stone-200 bg-white px-2 py-1 text-xs sm:col-span-5"
-                            />
-                            <input
-                              value={ed.degree}
-                              placeholder="Degree"
-                              onChange={(e) => {
-                                const next = [...reviewDraft.educations];
-                                next[idx] = { ...next[idx], degree: e.target.value };
-                                setReviewDraft({ ...reviewDraft, educations: next });
-                              }}
-                              className="rounded border border-stone-200 bg-white px-2 py-1 text-xs sm:col-span-4"
-                            />
-                            <input
-                              type="number"
-                              value={ed.graduationYear ?? ""}
-                              placeholder="Year"
-                              onChange={(e) => {
-                                const next = [...reviewDraft.educations];
-                                next[idx] = {
-                                  ...next[idx],
-                                  graduationYear: e.target.value ? Number(e.target.value) : null,
-                                };
-                                setReviewDraft({ ...reviewDraft, educations: next });
-                              }}
-                              className="rounded border border-stone-200 bg-white px-2 py-1 text-xs sm:col-span-2"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setReviewDraft({
-                                  ...reviewDraft,
-                                  educations: reviewDraft.educations.filter((_, i) => i !== idx),
-                                })
-                              }
-                              className="flex items-center justify-center text-zinc-400 hover:text-rose-600 sm:col-span-1"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        ))
-                      )}
-                    </div>
-
-                    {/* 3. Skills */}
-                    <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2.5">
-                      <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                        Extracted Skills ({reviewDraft.skills.length})
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {reviewDraft.skills.map((sk, idx) => (
+                      <div className="flex flex-wrap gap-1">
+                        {profile.skills.slice(0, 8).map((s) => (
                           <span
-                            key={`${sk.name}-${idx}`}
-                            className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-800"
+                            key={s.name}
+                            className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
                           >
-                            {sk.name}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setReviewDraft({
-                                  ...reviewDraft,
-                                  skills: reviewDraft.skills.filter((_, i) => i !== idx),
-                                })
-                              }
-                              className="text-indigo-400 hover:text-indigo-900"
-                            >
-                              ×
-                            </button>
+                            {s.name}
                           </span>
                         ))}
                       </div>
-                      <div className="flex max-w-sm gap-2 pt-1">
-                        <input
-                          value={reviewSkillInput}
-                          onChange={(e) => setReviewSkillInput(e.target.value)}
-                          placeholder="Add skill..."
-                          className="flex-1 rounded-lg border border-stone-200 bg-[#FAF9F7] px-2.5 py-1 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!reviewSkillInput.trim()) return;
-                            setReviewDraft({
-                              ...reviewDraft,
-                              skills: [
-                                ...reviewDraft.skills,
-                                { name: reviewSkillInput.trim(), category: "Technical" },
-                              ],
-                            });
-                            setReviewSkillInput("");
-                          }}
-                          className="rounded-lg border border-stone-200 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-stone-50"
-                        >
-                          Add
-                        </button>
-                      </div>
                     </div>
 
-                    {/* 4. Experience & 5. Projects */}
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                            Experience ({reviewDraft.experiences.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReviewDraft({
-                                ...reviewDraft,
-                                experiences: [
-                                  ...reviewDraft.experiences,
-                                  {
-                                    company: "",
-                                    role: "",
-                                    duration: "",
-                                    description: "",
-                                    isInternship: true,
-                                  },
-                                ],
-                              })
-                            }
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 hover:underline"
-                          >
-                            <Plus className="h-3 w-3" /> Add
-                          </button>
-                        </div>
-                        {reviewDraft.experiences.length === 0 ? (
-                          <div className="text-xs text-zinc-400">No work experience extracted.</div>
-                        ) : (
-                          reviewDraft.experiences.map((ex, idx) => (
-                            <div
-                              key={idx}
-                              className="space-y-1.5 rounded-lg border border-stone-200 bg-[#FAF9F7] p-2.5"
-                            >
-                              <div className="flex gap-1.5">
-                                <input
-                                  value={ex.role}
-                                  placeholder="Job Title"
-                                  onChange={(e) => {
-                                    const next = [...reviewDraft.experiences];
-                                    next[idx] = { ...next[idx], role: e.target.value };
-                                    setReviewDraft({ ...reviewDraft, experiences: next });
-                                  }}
-                                  className="flex-1 rounded border border-stone-200 bg-white px-2 py-1 text-xs font-medium"
-                                />
-                                <input
-                                  value={ex.company}
-                                  placeholder="Company"
-                                  onChange={(e) => {
-                                    const next = [...reviewDraft.experiences];
-                                    next[idx] = { ...next[idx], company: e.target.value };
-                                    setReviewDraft({ ...reviewDraft, experiences: next });
-                                  }}
-                                  className="flex-1 rounded border border-stone-200 bg-white px-2 py-1 text-xs"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setReviewDraft({
-                                      ...reviewDraft,
-                                      experiences: reviewDraft.experiences.filter(
-                                        (_, i) => i !== idx
-                                      ),
-                                    })
-                                  }
-                                  className="text-zinc-400 hover:text-rose-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                              <textarea
-                                rows={2}
-                                value={ex.description}
-                                placeholder="Description"
-                                onChange={(e) => {
-                                  const next = [...reviewDraft.experiences];
-                                  next[idx] = { ...next[idx], description: e.target.value };
-                                  setReviewDraft({ ...reviewDraft, experiences: next });
-                                }}
-                                className="w-full rounded border border-stone-200 bg-white px-2 py-1 text-[11px]"
-                              />
-                            </div>
-                          ))
-                        )}
+                    <div className="rounded-xl border border-indigo-100 bg-white p-3.5 text-xs space-y-1">
+                      <div className="font-semibold text-zinc-800">Extracted Sections</div>
+                      <div className="text-[11px] text-zinc-600">
+                        • {profile.experiences.length} experiences / internships
                       </div>
-
-                      <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                            Projects ({reviewDraft.projects.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReviewDraft({
-                                ...reviewDraft,
-                                projects: [
-                                  ...reviewDraft.projects,
-                                  { name: "", description: "", techStack: [] },
-                                ],
-                              })
-                            }
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-700 hover:underline"
-                          >
-                            <Plus className="h-3 w-3" /> Add
-                          </button>
-                        </div>
-                        {reviewDraft.projects.length === 0 ? (
-                          <div className="text-xs text-zinc-400">No projects extracted.</div>
-                        ) : (
-                          reviewDraft.projects.map((pr, idx) => (
-                            <div
-                              key={idx}
-                              className="space-y-1.5 rounded-lg border border-stone-200 bg-[#FAF9F7] p-2.5"
-                            >
-                              <div className="flex gap-1.5">
-                                <input
-                                  value={pr.name}
-                                  placeholder="Project Name"
-                                  onChange={(e) => {
-                                    const next = [...reviewDraft.projects];
-                                    next[idx] = { ...next[idx], name: e.target.value };
-                                    setReviewDraft({ ...reviewDraft, projects: next });
-                                  }}
-                                  className="flex-1 rounded border border-stone-200 bg-white px-2 py-1 text-xs font-medium"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setReviewDraft({
-                                      ...reviewDraft,
-                                      projects: reviewDraft.projects.filter((_, i) => i !== idx),
-                                    })
-                                  }
-                                  className="text-zinc-400 hover:text-rose-600"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                              <textarea
-                                rows={2}
-                                value={pr.description}
-                                placeholder="Project description"
-                                onChange={(e) => {
-                                  const next = [...reviewDraft.projects];
-                                  next[idx] = { ...next[idx], description: e.target.value };
-                                  setReviewDraft({ ...reviewDraft, projects: next });
-                                }}
-                                className="w-full rounded border border-stone-200 bg-white px-2 py-1 text-[11px]"
-                              />
-                            </div>
-                          ))
-                        )}
+                      <div className="text-[11px] text-zinc-600">
+                        • {profile.projects.length} projects
+                      </div>
+                      <div className="text-[11px] text-zinc-600">
+                        • {profile.certifications.length} certifications
+                      </div>
+                      <div className="text-[11px] text-zinc-600">
+                        • {profile.careerInterests.length} extracted interests (
+                        {profile.suggestedDomains.length} industry suggestions ready)
                       </div>
                     </div>
-
-                    {/* 6. Certifications & 7. Professional Interests */}
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                          Certifications ({reviewDraft.certifications.length})
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {reviewDraft.certifications.map((cert, idx) => (
-                            <span
-                              key={`${cert}-${idx}`}
-                              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-[#FAF9F7] px-2.5 py-0.5 text-[11px] text-zinc-700"
-                            >
-                              {cert}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setReviewDraft({
-                                    ...reviewDraft,
-                                    certifications: reviewDraft.certifications.filter(
-                                      (_, i) => i !== idx
-                                    ),
-                                  })
-                                }
-                                className="text-zinc-400 hover:text-zinc-900"
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex gap-2 pt-1">
-                          <input
-                            value={reviewCertInput}
-                            onChange={(e) => setReviewCertInput(e.target.value)}
-                            placeholder="Add certification..."
-                            className="flex-1 rounded-lg border border-stone-200 bg-[#FAF9F7] px-2.5 py-1 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!reviewCertInput.trim()) return;
-                              setReviewDraft({
-                                ...reviewDraft,
-                                certifications: [
-                                  ...reviewDraft.certifications,
-                                  reviewCertInput.trim(),
-                                ],
-                              });
-                              setReviewCertInput("");
-                            }}
-                            className="rounded-lg border border-stone-200 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-stone-50"
-                          >
-                            Add
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl border border-indigo-100 bg-white p-4 space-y-2">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
-                          Professional Interests ({reviewDraft.careerInterests.length})
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {reviewDraft.careerInterests.map((intr, idx) => (
-                            <span
-                              key={`${intr}-${idx}`}
-                              className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800"
-                            >
-                              {intr}
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setReviewDraft({
-                                    ...reviewDraft,
-                                    careerInterests: reviewDraft.careerInterests.filter(
-                                      (_, i) => i !== idx
-                                    ),
-                                  })
-                                }
-                                className="text-emerald-500 hover:text-emerald-900"
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex gap-2 pt-1">
-                          <input
-                            value={reviewInterestInput}
-                            onChange={(e) => setReviewInterestInput(e.target.value)}
-                            placeholder="Add interest..."
-                            className="flex-1 rounded-lg border border-stone-200 bg-[#FAF9F7] px-2.5 py-1 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!reviewInterestInput.trim()) return;
-                              setReviewDraft({
-                                ...reviewDraft,
-                                careerInterests: [
-                                  ...reviewDraft.careerInterests,
-                                  reviewInterestInput.trim(),
-                                ],
-                              });
-                              setReviewInterestInput("");
-                            }}
-                            className="rounded-lg border border-stone-200 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-stone-50"
-                          >
-                            Add
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* STEP 2: Personal Details & Education */}
+          {/* STEP 02: Personal Details & Education (Reads/Writes Shared Profile) */}
           {step === 2 && (
             <div className="space-y-6">
               <div>
@@ -1320,7 +487,7 @@ export default function ProfileOnboardingPage() {
                   Confirm your personal details
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Used to introduce you accurately in generated emails and verify your test sends.
+                  Populated from {profile.resumeFileName ? `"${profile.resumeFileName}"` : "your profile"}. Unavailable details remain blank—nothing is auto-filled from demo profiles.
                 </p>
               </div>
 
@@ -1328,8 +495,9 @@ export default function ProfileOnboardingPage() {
                 <div>
                   <label className="text-xs font-medium text-zinc-600">Full Name</label>
                   <input
-                    value={form.fullName}
-                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+                    value={profile.fullName}
+                    onChange={(e) => updateProfile({ fullName: e.target.value })}
+                    placeholder="Enter full name"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -1337,16 +505,17 @@ export default function ProfileOnboardingPage() {
                   <label className="text-xs font-medium text-zinc-600">Email</label>
                   <input
                     type="email"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    value={profile.email}
+                    onChange={(e) => updateProfile({ email: e.target.value })}
+                    placeholder="Enter your email"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-zinc-600">Phone Number</label>
                   <input
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                    value={profile.phone}
+                    onChange={(e) => updateProfile({ phone: e.target.value })}
                     placeholder="Not provided"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
@@ -1354,25 +523,26 @@ export default function ProfileOnboardingPage() {
                 <div>
                   <label className="text-xs font-medium text-zinc-600">Location</label>
                   <input
-                    value={form.location}
-                    onChange={(e) => setForm({ ...form, location: e.target.value })}
-                    placeholder="City / Country"
+                    value={profile.location}
+                    onChange={(e) => updateProfile({ location: e.target.value })}
+                    placeholder="City / Country (optional)"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-zinc-600">Headline</label>
                   <input
-                    value={form.headline}
-                    onChange={(e) => setForm({ ...form, headline: e.target.value })}
+                    value={profile.headline}
+                    onChange={(e) => updateProfile({ headline: e.target.value })}
+                    placeholder="e.g. Final-year CS student"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-zinc-600">GitHub URL</label>
                   <input
-                    value={form.githubUrl}
-                    onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
+                    value={profile.githubUrl}
+                    onChange={(e) => updateProfile({ githubUrl: e.target.value })}
                     placeholder="https://github.com/username"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
@@ -1380,8 +550,8 @@ export default function ProfileOnboardingPage() {
                 <div className="sm:col-span-2">
                   <label className="text-xs font-medium text-zinc-600">LinkedIn URL</label>
                   <input
-                    value={form.linkedinUrl}
-                    onChange={(e) => setForm({ ...form, linkedinUrl: e.target.value })}
+                    value={profile.linkedinUrl}
+                    onChange={(e) => updateProfile({ linkedinUrl: e.target.value })}
                     placeholder="https://linkedin.com/in/username"
                     className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
@@ -1394,22 +564,24 @@ export default function ProfileOnboardingPage() {
                 </label>
                 <textarea
                   rows={3}
-                  value={form.bio}
-                  onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                  value={profile.bio}
+                  onChange={(e) => updateProfile({ bio: e.target.value })}
+                  placeholder="Optional summary or background bio"
                   className="mt-1 w-full rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-sm focus:border-indigo-400 focus:bg-white focus:outline-none"
                 />
               </div>
 
               <div className="border-t border-stone-100 pt-5 space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-zinc-900">Education</h3>
+                  <h3 className="text-sm font-semibold text-zinc-900">
+                    Education ({profile.educations.length})
+                  </h3>
                   <button
                     type="button"
                     onClick={() =>
-                      setForm({
-                        ...form,
+                      updateProfile({
                         educations: [
-                          ...form.educations,
+                          ...profile.educations,
                           {
                             institution: "",
                             degree: "",
@@ -1425,78 +597,84 @@ export default function ProfileOnboardingPage() {
                     <Plus className="h-3.5 w-3.5" /> Add education
                   </button>
                 </div>
-                {form.educations.map((edu, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-4 space-y-2.5"
-                  >
-                    <div className="flex gap-2">
-                      <input
-                        placeholder="University / Institution"
-                        value={edu.institution}
-                        onChange={(e) => {
-                          const next = [...form.educations];
-                          next[idx] = { ...next[idx], institution: e.target.value };
-                          setForm({ ...form, educations: next });
-                        }}
-                        className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            educations: form.educations.filter((_, i) => i !== idx),
-                          })
-                        }
-                        className="text-zinc-400 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                      <input
-                        placeholder="Degree & Branch"
-                        value={edu.degree}
-                        onChange={(e) => {
-                          const next = [...form.educations];
-                          next[idx] = { ...next[idx], degree: e.target.value };
-                          setForm({ ...form, educations: next });
-                        }}
-                        className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs sm:col-span-1"
-                      />
-                      <input
-                        type="number"
-                        placeholder="Graduation Year"
-                        value={edu.graduationYear ?? ""}
-                        onChange={(e) => {
-                          const next = [...form.educations];
-                          next[idx] = {
-                            ...next[idx],
-                            graduationYear: e.target.value ? Number(e.target.value) : null,
-                          };
-                          setForm({ ...form, educations: next });
-                        }}
-                        className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs"
-                      />
-                      <input
-                        placeholder="CGPA (e.g. 8.6/10)"
-                        value={edu.cgpa}
-                        onChange={(e) => {
-                          const next = [...form.educations];
-                          next[idx] = { ...next[idx], cgpa: e.target.value };
-                          setForm({ ...form, educations: next });
-                        }}
-                        className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs"
-                      />
-                    </div>
+                {profile.educations.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-stone-200 p-4 text-xs text-zinc-500">
+                    No education entries extracted. Click &ldquo;+ Add education&rdquo; to enter your
+                    university or degree manually.
                   </div>
-                ))}
+                ) : (
+                  profile.educations.map((edu, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-4 space-y-2.5"
+                    >
+                      <div className="flex gap-2">
+                        <input
+                          placeholder="University / Institution"
+                          value={edu.institution}
+                          onChange={(e) => {
+                            const next = [...profile.educations];
+                            next[idx] = { ...next[idx], institution: e.target.value };
+                            updateProfile({ educations: next });
+                          }}
+                          className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-sm font-medium"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateProfile({
+                              educations: profile.educations.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="text-zinc-400 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <input
+                          placeholder="Degree & Branch"
+                          value={edu.degree}
+                          onChange={(e) => {
+                            const next = [...profile.educations];
+                            next[idx] = { ...next[idx], degree: e.target.value };
+                            updateProfile({ educations: next });
+                          }}
+                          className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs sm:col-span-1"
+                        />
+                        <input
+                          type="number"
+                          placeholder="Graduation Year"
+                          value={edu.graduationYear ?? ""}
+                          onChange={(e) => {
+                            const next = [...profile.educations];
+                            next[idx] = {
+                              ...next[idx],
+                              graduationYear: e.target.value ? Number(e.target.value) : null,
+                            };
+                            updateProfile({ educations: next });
+                          }}
+                          className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs"
+                        />
+                        <input
+                          placeholder="CGPA / Score"
+                          value={edu.cgpa}
+                          onChange={(e) => {
+                            const next = [...profile.educations];
+                            next[idx] = { ...next[idx], cgpa: e.target.value };
+                            updateProfile({ educations: next });
+                          }}
+                          className="rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs"
+                        />
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
 
-          {/* STEP 3: Skills, Experience, Projects, Certifications */}
+          {/* STEP 03: Skills, Experience, Projects, Certifications */}
           {step === 3 && (
             <div className="space-y-6">
               <div>
@@ -1504,13 +682,14 @@ export default function ProfileOnboardingPage() {
                   Review your skills, experience & certifications
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Skills and projects directly power compatibility scoring and personalized drafts.
+                  Showing only technologies, internships, projects, and certifications from your
+                  current profile.
                 </p>
               </div>
 
               <div className="space-y-3">
                 <h3 className="text-sm font-semibold text-zinc-900">
-                  Technical skills ({form.skills.length})
+                  Technical skills ({profile.skills.length})
                 </h3>
                 <div className="flex gap-2">
                   <input
@@ -1520,10 +699,9 @@ export default function ProfileOnboardingPage() {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         if (newSkill.trim()) {
-                          setForm({
-                            ...form,
+                          updateProfile({
                             skills: [
-                              ...form.skills,
+                              ...profile.skills,
                               { name: newSkill.trim(), category: "Technical" },
                             ],
                           });
@@ -1538,10 +716,9 @@ export default function ProfileOnboardingPage() {
                     type="button"
                     onClick={() => {
                       if (newSkill.trim()) {
-                        setForm({
-                          ...form,
+                        updateProfile({
                           skills: [
-                            ...form.skills,
+                            ...profile.skills,
                             { name: newSkill.trim(), category: "Technical" },
                           ],
                         });
@@ -1555,7 +732,7 @@ export default function ProfileOnboardingPage() {
                 </div>
                 <motion.div layout className="flex flex-wrap gap-1.5">
                   <AnimatePresence mode="popLayout">
-                    {form.skills.map((s, idx) => (
+                    {profile.skills.map((s, idx) => (
                       <motion.span
                         layout
                         key={`${s.name}-${idx}`}
@@ -1569,9 +746,8 @@ export default function ProfileOnboardingPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            setForm({
-                              ...form,
-                              skills: form.skills.filter((_, i) => i !== idx),
+                            updateProfile({
+                              skills: profile.skills.filter((_, i) => i !== idx),
                             })
                           }
                           className="text-indigo-400 hover:text-indigo-900"
@@ -1587,14 +763,15 @@ export default function ProfileOnboardingPage() {
               <div className="grid grid-cols-1 gap-6 border-t border-stone-100 pt-5 md:grid-cols-2">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-zinc-900">Internships & work</h3>
+                    <h3 className="text-sm font-semibold text-zinc-900">
+                      Internships & work ({profile.experiences.length})
+                    </h3>
                     <button
                       type="button"
                       onClick={() =>
-                        setForm({
-                          ...form,
+                        updateProfile({
                           experiences: [
-                            ...form.experiences,
+                            ...profile.experiences,
                             {
                               company: "",
                               role: "",
@@ -1610,70 +787,76 @@ export default function ProfileOnboardingPage() {
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </div>
-                  {form.experiences.map((exp, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-2"
-                    >
-                      <div className="flex gap-2">
-                        <input
-                          placeholder="Role"
-                          value={exp.role}
-                          onChange={(e) => {
-                            const next = [...form.experiences];
-                            next[idx] = { ...next[idx], role: e.target.value };
-                            setForm({ ...form, experiences: next });
-                          }}
-                          className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium"
-                        />
-                        <input
-                          placeholder="Company"
-                          value={exp.company}
-                          onChange={(e) => {
-                            const next = [...form.experiences];
-                            next[idx] = { ...next[idx], company: e.target.value };
-                            setForm({ ...form, experiences: next });
-                          }}
-                          className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setForm({
-                              ...form,
-                              experiences: form.experiences.filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="text-zinc-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <textarea
-                        rows={2}
-                        placeholder="What did you build?"
-                        value={exp.description}
-                        onChange={(e) => {
-                          const next = [...form.experiences];
-                          next[idx] = { ...next[idx], description: e.target.value };
-                          setForm({ ...form, experiences: next });
-                        }}
-                        className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
-                      />
+                  {profile.experiences.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-stone-200 p-3.5 text-xs text-zinc-500">
+                      No internships or work experience listed in resume.
                     </div>
-                  ))}
+                  ) : (
+                    profile.experiences.map((exp, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-2"
+                      >
+                        <div className="flex gap-2">
+                          <input
+                            placeholder="Role"
+                            value={exp.role}
+                            onChange={(e) => {
+                              const next = [...profile.experiences];
+                              next[idx] = { ...next[idx], role: e.target.value };
+                              updateProfile({ experiences: next });
+                            }}
+                            className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium"
+                          />
+                          <input
+                            placeholder="Company"
+                            value={exp.company}
+                            onChange={(e) => {
+                              const next = [...profile.experiences];
+                              next[idx] = { ...next[idx], company: e.target.value };
+                              updateProfile({ experiences: next });
+                            }}
+                            className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateProfile({
+                                experiences: profile.experiences.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="text-zinc-400 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder="What did you build?"
+                          value={exp.description}
+                          onChange={(e) => {
+                            const next = [...profile.experiences];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            updateProfile({ experiences: next });
+                          }}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-zinc-900">Projects</h3>
+                    <h3 className="text-sm font-semibold text-zinc-900">
+                      Projects ({profile.projects.length})
+                    </h3>
                     <button
                       type="button"
                       onClick={() =>
-                        setForm({
-                          ...form,
+                        updateProfile({
                           projects: [
-                            ...form.projects,
+                            ...profile.projects,
                             { name: "", description: "", techStack: [] },
                           ],
                         })
@@ -1683,64 +866,69 @@ export default function ProfileOnboardingPage() {
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </div>
-                  {form.projects.map((proj, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-2"
-                    >
-                      <div className="flex gap-2">
-                        <input
-                          placeholder="Project name"
-                          value={proj.name}
-                          onChange={(e) => {
-                            const next = [...form.projects];
-                            next[idx] = { ...next[idx], name: e.target.value };
-                            setForm({ ...form, projects: next });
-                          }}
-                          className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setForm({
-                              ...form,
-                              projects: form.projects.filter((_, i) => i !== idx),
-                            })
-                          }
-                          className="text-zinc-400 hover:text-rose-600"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <textarea
-                        rows={2}
-                        placeholder="Short description"
-                        value={proj.description}
-                        onChange={(e) => {
-                          const next = [...form.projects];
-                          next[idx] = { ...next[idx], description: e.target.value };
-                          setForm({ ...form, projects: next });
-                        }}
-                        className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
-                      />
-                      <input
-                        placeholder="Tech stack (comma-separated)"
-                        value={proj.techStack.join(", ")}
-                        onChange={(e) => {
-                          const next = [...form.projects];
-                          next[idx] = {
-                            ...next[idx],
-                            techStack: e.target.value
-                              .split(",")
-                              .map((s) => s.trim())
-                              .filter(Boolean),
-                          };
-                          setForm({ ...form, projects: next });
-                        }}
-                        className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
-                      />
+                  {profile.projects.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-stone-200 p-3.5 text-xs text-zinc-500">
+                      No projects listed in resume.
                     </div>
-                  ))}
+                  ) : (
+                    profile.projects.map((proj, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-3.5 space-y-2"
+                      >
+                        <div className="flex gap-2">
+                          <input
+                            placeholder="Project name"
+                            value={proj.name}
+                            onChange={(e) => {
+                              const next = [...profile.projects];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              updateProfile({ projects: next });
+                            }}
+                            className="flex-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-medium"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateProfile({
+                                projects: profile.projects.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="text-zinc-400 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder="Short description"
+                          value={proj.description}
+                          onChange={(e) => {
+                            const next = [...profile.projects];
+                            next[idx] = { ...next[idx], description: e.target.value };
+                            updateProfile({ projects: next });
+                          }}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs"
+                        />
+                        <input
+                          placeholder="Tech stack (comma-separated)"
+                          value={proj.techStack.join(", ")}
+                          onChange={(e) => {
+                            const next = [...profile.projects];
+                            next[idx] = {
+                              ...next[idx],
+                              techStack: e.target.value
+                                .split(",")
+                                .map((s) => s.trim())
+                                .filter(Boolean),
+                            };
+                            updateProfile({ projects: next });
+                          }}
+                          className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs"
+                        />
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -1749,23 +937,22 @@ export default function ProfileOnboardingPage() {
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-indigo-700" />
                   <h3 className="text-sm font-semibold text-zinc-900">
-                    Certifications ({form.certifications.length})
+                    Certifications ({profile.certifications.length})
                   </h3>
                 </div>
                 <div className="flex gap-2">
                   <input
                     value={newCert}
                     onChange={(e) => setNewCert(e.target.value)}
-                    placeholder="Add a certification (e.g. AWS Certified Cloud Practitioner)"
+                    placeholder="Add a certification..."
                     className="flex-1 rounded-xl border border-stone-200 bg-[#FAF9F7] px-3 py-2 text-xs focus:border-indigo-400 focus:bg-white focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => {
                       if (!newCert.trim()) return;
-                      setForm({
-                        ...form,
-                        certifications: [...form.certifications, newCert.trim()],
+                      updateProfile({
+                        certifications: [...profile.certifications, newCert.trim()],
                       });
                       setNewCert("");
                     }}
@@ -1775,7 +962,7 @@ export default function ProfileOnboardingPage() {
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {form.certifications.map((cert, idx) => (
+                  {profile.certifications.map((cert, idx) => (
                     <span
                       key={`${cert}-${idx}`}
                       className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF9F7] px-3 py-1 text-xs text-zinc-700"
@@ -1784,9 +971,8 @@ export default function ProfileOnboardingPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setForm({
-                            ...form,
-                            certifications: form.certifications.filter((_, i) => i !== idx),
+                          updateProfile({
+                            certifications: profile.certifications.filter((_, i) => i !== idx),
                           })
                         }
                         className="text-zinc-400 hover:text-zinc-900"
@@ -1800,47 +986,46 @@ export default function ProfileOnboardingPage() {
             </div>
           )}
 
-          {/* STEP 4: Career Interests & Target Roles */}
+          {/* STEP 04: Extracted Interests vs Resume-Based Suggestions */}
           {step === 4 && (
             <div className="space-y-6">
               <div>
                 <h2 className="font-editorial text-2xl font-medium text-zinc-900">
-                  Choose career interests
+                  Choose career interests & target roles
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Select focus areas and target internship or engineering roles.
+                  Explicit interests extracted from your resume are separated cleanly from optional
+                  suggestions based on your skills, experience, and projects.
                 </p>
               </div>
 
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Engineering & AI interests
+              {/* A. Selected / Extracted Interests */}
+              <div className="space-y-2.5">
+                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                  Your selected & extracted interests ({profile.careerInterests.length})
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {Array.from(new Set([...SUGGESTED_INTERESTS, ...form.careerInterests])).map(
-                    (item) => {
-                      const active = form.careerInterests.includes(item);
-                      return (
-                        <motion.button
-                          whileTap={{ scale: 0.95 }}
-                          key={item}
-                          type="button"
-                          onClick={() => toggleArrayChip("careerInterests", item)}
-                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                            active
-                              ? "border-indigo-300 bg-indigo-50 text-indigo-800"
-                              : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
-                          }`}
-                        >
-                          {active ? "✓ " : "+ "}
-                          {item}
-                        </motion.button>
-                      );
-                    }
-                  )}
-                </div>
+                {profile.careerInterests.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-stone-200 bg-[#FAF9F7] p-3.5 text-xs text-zinc-500">
+                    No explicit Interests section was found in your uploaded resume. Select from the
+                    suggestions below or add your own custom interest.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {profile.careerInterests.map((item) => (
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
+                        key={item}
+                        type="button"
+                        onClick={() => toggleChip("careerInterests", item)}
+                        className="rounded-full border border-indigo-300 bg-indigo-50 px-3.5 py-1.5 text-xs font-medium text-indigo-800"
+                      >
+                        ✓ {item}
+                      </motion.button>
+                    ))}
+                  </div>
+                )}
 
-                <div className="mt-3 flex max-w-md gap-2">
+                <div className="flex max-w-md gap-2 pt-1">
                   <input
                     value={newInterest}
                     onChange={(e) => setNewInterest(e.target.value)}
@@ -1851,7 +1036,7 @@ export default function ProfileOnboardingPage() {
                     type="button"
                     onClick={() => {
                       if (newInterest.trim()) {
-                        toggleArrayChip("careerInterests", newInterest.trim());
+                        toggleChip("careerInterests", newInterest.trim());
                         setNewInterest("");
                       }
                     }}
@@ -1862,36 +1047,112 @@ export default function ProfileOnboardingPage() {
                 </div>
               </div>
 
-              <div className="border-t border-stone-100 pt-5">
-                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Target roles
+              {/* B. Resume-Suggested Interests */}
+              {resumeSuggestedInterests.length > 0 && (
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-900">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-700" />
+                    Suggested based on your uploaded resume
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {resumeSuggestedInterests.map((item) => (
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
+                        key={item}
+                        type="button"
+                        onClick={() => toggleChip("careerInterests", item)}
+                        className="rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
+                      >
+                        + {item}
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {Array.from(new Set([...SUGGESTED_ROLES, ...form.preferredRoles])).map((role) => {
-                    const active = form.preferredRoles.includes(role);
-                    return (
+              )}
+
+              {/* C. Other General Options */}
+              {generalUnselectedInterests.length > 0 && (
+                <div className="border-t border-stone-100 pt-4 space-y-2.5">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                    Other focus areas
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {generalUnselectedInterests.map((item) => (
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
+                        key={item}
+                        type="button"
+                        onClick={() => toggleChip("careerInterests", item)}
+                        className="rounded-full border border-stone-200 bg-[#FAF9F7] px-3.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-stone-300"
+                      >
+                        + {item}
+                      </motion.button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* D. Target Roles */}
+              <div className="border-t border-stone-100 pt-5 space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                  Target roles ({profile.preferredRoles.length} selected)
+                </div>
+
+                {profile.preferredRoles.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {profile.preferredRoles.map((role) => (
                       <motion.button
                         whileTap={{ scale: 0.95 }}
                         key={role}
                         type="button"
-                        onClick={() => toggleArrayChip("preferredRoles", role)}
-                        className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                          active
-                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                            : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
-                        }`}
+                        onClick={() => toggleChip("preferredRoles", role)}
+                        className="rounded-full border border-emerald-300 bg-emerald-50 px-3.5 py-1.5 text-xs font-medium text-emerald-800"
                       >
-                        {active ? "✓ " : "+ "}
-                        {role}
+                        ✓ {role}
                       </motion.button>
-                    );
-                  })}
+                    ))}
+                  </div>
+                )}
+
+                {resumeSuggestedRoles.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-medium text-indigo-800">
+                      Suggested roles from your resume:
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {resumeSuggestedRoles.map((role) => (
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
+                          key={role}
+                          type="button"
+                          onClick={() => toggleChip("preferredRoles", role)}
+                          className="rounded-full border border-indigo-200 bg-indigo-50/60 px-3.5 py-1.5 text-xs font-medium text-indigo-800 hover:bg-indigo-100/60"
+                        >
+                          + {role}
+                        </motion.button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  {generalUnselectedRoles.map((role) => (
+                    <motion.button
+                      whileTap={{ scale: 0.95 }}
+                      key={role}
+                      type="button"
+                      onClick={() => toggleChip("preferredRoles", role)}
+                      className="rounded-full border border-stone-200 bg-[#FAF9F7] px-3.5 py-1.5 text-xs font-medium text-zinc-600 hover:border-stone-300"
+                    >
+                      + {role}
+                    </motion.button>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 5: Industries & Locations */}
+          {/* STEP 05: Dynamic Industry Suggestions & Locations */}
           {step === 5 && (
             <div className="space-y-6">
               <div>
@@ -1903,26 +1164,64 @@ export default function ProfileOnboardingPage() {
                 </p>
               </div>
 
+              {profile.suggestedDomains.length > 0 && (
+                <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-900">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-700" />
+                    Suggested startup industries based on your resume
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {profile.suggestedDomains.map((dom) => {
+                      const active = profile.preferredDomains.includes(dom);
+                      return (
+                        <motion.button
+                          whileTap={{ scale: 0.95 }}
+                          key={dom}
+                          type="button"
+                          onClick={() => toggleChip("preferredDomains", dom)}
+                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                            active
+                              ? "border-indigo-400 bg-indigo-600 text-white"
+                              : "border-indigo-200 bg-white text-indigo-800 hover:bg-indigo-50"
+                          }`}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {dom}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                  Startup industries
+                  All startup industries ({profile.preferredDomains.length} selected)
                 </div>
                 <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {STARTUP_INDUSTRIES.map((ind) => {
-                    const active = form.preferredDomains.includes(ind);
+                    const active = profile.preferredDomains.includes(ind);
+                    const isSuggested = suggestedDomainSet.has(ind.toLowerCase());
                     return (
                       <motion.button
                         whileTap={{ scale: 0.97 }}
                         key={ind}
                         type="button"
-                        onClick={() => toggleArrayChip("preferredDomains", ind)}
+                        onClick={() => toggleChip("preferredDomains", ind)}
                         className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-medium transition-colors ${
                           active
                             ? "border-indigo-300 bg-indigo-50/70 text-indigo-900"
                             : "border-stone-200 bg-[#FAF9F7] text-zinc-700 hover:border-stone-300"
                         }`}
                       >
-                        <span>{ind}</span>
+                        <span>
+                          {ind}
+                          {isSuggested && !active && (
+                            <span className="ml-1.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] text-indigo-700">
+                              Suggested
+                            </span>
+                          )}
+                        </span>
                         {active && <CheckCircle2 className="h-4 w-4 text-indigo-700" />}
                       </motion.button>
                     );
@@ -1935,41 +1234,41 @@ export default function ProfileOnboardingPage() {
                   Preferred locations
                 </div>
                 <div className="mt-2.5 flex flex-wrap gap-2">
-                  {Array.from(new Set([...SUGGESTED_LOCATIONS, ...form.preferredLocations])).map(
-                    (loc) => {
-                      const active = form.preferredLocations.includes(loc);
-                      return (
-                        <motion.button
-                          whileTap={{ scale: 0.95 }}
-                          key={loc}
-                          type="button"
-                          onClick={() => toggleArrayChip("preferredLocations", loc)}
-                          className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                            active
-                              ? "border-indigo-300 bg-indigo-50 text-indigo-800"
-                              : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
-                          }`}
-                        >
-                          {active ? "✓ " : "+ "}
-                          {loc}
-                        </motion.button>
-                      );
-                    }
-                  )}
+                  {Array.from(
+                    new Set([...SUGGESTED_LOCATIONS, ...profile.preferredLocations])
+                  ).map((loc) => {
+                    const active = profile.preferredLocations.includes(loc);
+                    return (
+                      <motion.button
+                        whileTap={{ scale: 0.95 }}
+                        key={loc}
+                        type="button"
+                        onClick={() => toggleChip("preferredLocations", loc)}
+                        className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? "border-indigo-300 bg-indigo-50 text-indigo-800"
+                            : "border-stone-200 bg-[#FAF9F7] text-zinc-600 hover:border-stone-300"
+                        }`}
+                      >
+                        {active ? "✓ " : "+ "}
+                        {loc}
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 6: Final Review */}
+          {/* STEP 06: Final Review */}
           {step === 6 && (
             <div className="space-y-6">
               <div>
                 <h2 className="font-editorial text-2xl font-medium text-zinc-900">
-                  Review your profile
+                  Review your final profile
                 </h2>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Saving updates your profile in PostgreSQL and recalculates compatibility scores
+                  Saving finalizes your profile in PostgreSQL and recalculates compatibility scores
                   across all 176 Indian startup founders.
                 </p>
               </div>
@@ -1980,15 +1279,15 @@ export default function ProfileOnboardingPage() {
                     Identity & Education
                   </div>
                   <div className="text-sm font-semibold text-zinc-900">
-                    {form.fullName || "Not provided"}
+                    {profile.fullName || "Not provided"}
                   </div>
                   <div className="text-zinc-600">
-                    {form.email || "Not provided"}
-                    {form.phone ? ` · ${form.phone}` : ""}
-                    {form.location ? ` · ${form.location}` : ""}
+                    {profile.email || "Not provided"}
+                    {profile.phone ? ` · ${profile.phone}` : ""}
+                    {profile.location ? ` · ${profile.location}` : ""}
                   </div>
-                  {form.educations.length > 0 ? (
-                    form.educations.map((ed, i) => (
+                  {profile.educations.length > 0 ? (
+                    profile.educations.map((ed, i) => (
                       <div key={i} className="pt-1 text-zinc-700">
                         {ed.degree} — {ed.institution}
                         {ed.graduationYear ? ` (${ed.graduationYear})` : ""}
@@ -2007,25 +1306,25 @@ export default function ProfileOnboardingPage() {
                   <div>
                     <span className="font-medium text-zinc-700">Roles: </span>
                     <span className="text-zinc-600">
-                      {form.preferredRoles.join(", ") || "None selected"}
+                      {profile.preferredRoles.join(", ") || "None selected"}
                     </span>
                   </div>
                   <div>
                     <span className="font-medium text-zinc-700">Industries: </span>
                     <span className="text-zinc-600">
-                      {form.preferredDomains.join(", ") || "None selected"}
+                      {profile.preferredDomains.join(", ") || "None selected"}
                     </span>
                   </div>
                   <div>
                     <span className="font-medium text-zinc-700">Interests: </span>
                     <span className="text-zinc-600">
-                      {form.careerInterests.join(", ") || "None selected"}
+                      {profile.careerInterests.join(", ") || "None selected"}
                     </span>
                   </div>
                   <div>
                     <span className="font-medium text-zinc-700">Certifications: </span>
                     <span className="text-zinc-600">
-                      {form.certifications.join(", ") || "None listed"}
+                      {profile.certifications.join(", ") || "None listed"}
                     </span>
                   </div>
                 </div>
@@ -2033,11 +1332,11 @@ export default function ProfileOnboardingPage() {
 
               <div className="rounded-xl border border-stone-200 bg-[#FAF9F7] p-4 text-xs space-y-2">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                  Skills ({form.skills.length}) · Experience ({form.experiences.length}) · Projects (
-                  {form.projects.length})
+                  Skills ({profile.skills.length}) · Experience ({profile.experiences.length}) ·
+                  Projects ({profile.projects.length})
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {form.skills.map((s, idx) => (
+                  {profile.skills.map((s, idx) => (
                     <span
                       key={`${s.name}-${idx}`}
                       className="rounded-full border border-stone-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-zinc-700"
@@ -2046,8 +1345,12 @@ export default function ProfileOnboardingPage() {
                     </span>
                   ))}
                 </div>
-                <div className="pt-2 text-zinc-700">
-                  Projects: {form.projects.map((p) => p.name).join(" · ") || "None"}
+                <div className="pt-1 text-zinc-700">
+                  Experience:{" "}
+                  {profile.experiences.map((e) => `${e.role} @ ${e.company}`).join(" · ") || "None"}
+                </div>
+                <div className="text-zinc-700">
+                  Projects: {profile.projects.map((p) => p.name).join(" · ") || "None"}
                 </div>
               </div>
             </div>
@@ -2075,7 +1378,7 @@ export default function ProfileOnboardingPage() {
               ) : (
                 <MotionButton
                   type="button"
-                  onClick={handleSaveProfile}
+                  onClick={() => saveProfile({ complete: true })}
                   disabled={saving}
                   className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-indigo-800 disabled:opacity-60"
                 >
@@ -2088,5 +1391,13 @@ export default function ProfileOnboardingPage() {
         </motion.div>
       </AnimatePresence>
     </div>
+  );
+}
+
+export default function ProfileOnboardingPage() {
+  return (
+    <OnboardingProvider>
+      <OnboardingWizardContent />
+    </OnboardingProvider>
   );
 }

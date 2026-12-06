@@ -245,6 +245,21 @@ async function main() {
     })),
   };
 
+  const matchRows: Array<{
+    userId: string;
+    founderId: string;
+    totalScore: number;
+    skillScore: number;
+    domainScore: number;
+    experienceScore: number;
+    roleScore: number;
+    locationStageScore: number;
+    semanticScore: number;
+    primaryConnection: string;
+    reasons: string;
+    overlapFacts: string;
+  }> = [];
+
   for (const s of startups) {
     const startup = await prisma.startup.create({
       data: {
@@ -327,21 +342,19 @@ async function main() {
         }
       );
 
-      await prisma.match.create({
-        data: {
-          userId: user.id,
-          founderId: founder.id,
-          totalScore: matchRes.totalScore,
-          skillScore: matchRes.skillScore,
-          domainScore: matchRes.domainScore,
-          experienceScore: matchRes.experienceScore,
-          roleScore: matchRes.roleScore,
-          locationStageScore: matchRes.locationStageScore,
-          semanticScore: matchRes.semanticScore,
-          primaryConnection: matchRes.primaryConnection,
-          reasons: JSON.stringify(matchRes.reasons),
-          overlapFacts: JSON.stringify(matchRes.overlapFacts),
-        },
+      matchRows.push({
+        userId: user.id,
+        founderId: founder.id,
+        totalScore: matchRes.totalScore,
+        skillScore: matchRes.skillScore,
+        domainScore: matchRes.domainScore,
+        experienceScore: matchRes.experienceScore,
+        roleScore: matchRes.roleScore,
+        locationStageScore: matchRes.locationStageScore,
+        semanticScore: matchRes.semanticScore,
+        primaryConnection: matchRes.primaryConnection,
+        reasons: JSON.stringify(matchRes.reasons),
+        overlapFacts: JSON.stringify(matchRes.overlapFacts),
       });
 
       createdFounders.push({
@@ -358,6 +371,10 @@ async function main() {
         overlapFacts: matchRes.overlapFacts,
       });
     }
+  }
+
+  if (matchRows.length > 0) {
+    await prisma.match.createMany({ data: matchRows });
   }
 
   // 3. Seed 3 realistic starter drafts / saved prospects (strictly Draft & Reviewed — never pretending emails were sent)

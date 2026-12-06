@@ -209,6 +209,8 @@ Distributed Systems, Fintech Infrastructure
     expect(parsedB.careerInterests).toEqual(
       expect.arrayContaining(["Distributed Systems", "Fintech Infrastructure"])
     );
+    expect(parsedB.suggestedDomains).toContain("Fintech");
+    expect(parsedB.suggestedDomains).not.toContain("AI/ML");
     expect(JSON.stringify(parsedB)).not.toMatch(/Samar|VIT Bhopal|Ethnus|VibeCode|MedQueue/i);
 
     // Test C: Resume with missing fields must return null/empty and populate reviewFlags
@@ -230,6 +232,10 @@ Java, Spring Boot, MySQL
     expect(parsedC.experiences).toHaveLength(0);
     expect(parsedC.projects).toHaveLength(0);
     expect(parsedC.certifications).toHaveLength(0);
+    expect(parsedC.careerInterests).toHaveLength(0); // Never invent missing interests
+    expect(parsedC.suggestedInterests).toContain("Backend Engineering");
+    expect(parsedC.suggestedDomains).toContain("SaaS");
+    expect(parsedC.suggestedDomains).not.toContain("AI/ML");
     expect(parsedC.reviewFlags.length).toBeGreaterThanOrEqual(2);
     expect(JSON.stringify(parsedC)).not.toMatch(/Samar|Priya|VIT Bhopal|IIIT Hyderabad|VibeCode/i);
   });

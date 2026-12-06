@@ -68,7 +68,10 @@ export interface ParsedResumeData {
   certifications: string[];
   achievements: string[];
   careerInterests: string[];
+  suggestedInterests: string[];
   preferredRoles: string[];
+  suggestedRoles: string[];
+  suggestedDomains: string[];
   reviewFlags: string[];
 }
 
