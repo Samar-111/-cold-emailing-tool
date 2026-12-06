@@ -90,9 +90,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [headerInfo, setHeaderInfo] = useState<HeaderInfo>({
-    fullName: "Samar Anand",
+    fullName: "",
     headline: null,
-    completion: 100,
+    completion: 0,
     draftsCount: 0,
     upcomingFollowUps: [],
   });
@@ -101,20 +101,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isPublicRoute) return;
-    fetch("/api/overview")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.profile) {
-          setHeaderInfo({
-            fullName: data.profile.fullName,
-            headline: data.profile.headline,
-            completion: data.profile.completion,
-            draftsCount: data.metrics?.draftsCount ?? 0,
-            upcomingFollowUps: data.upcomingFollowUps ?? [],
-          });
-        }
-      })
-      .catch(() => {});
+    const loadOverview = () => {
+      fetch("/api/overview", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.profile) {
+            setHeaderInfo({
+              fullName: data.profile.fullName || "",
+              headline: data.profile.headline ?? null,
+              completion: data.profile.completion ?? 0,
+              draftsCount: data.metrics?.draftsCount ?? 0,
+              upcomingFollowUps: data.upcomingFollowUps ?? [],
+            });
+          }
+        })
+        .catch(() => {});
+    };
+
+    loadOverview();
+    window.addEventListener("fr-profile-updated", loadOverview);
+    return () => window.removeEventListener("fr-profile-updated", loadOverview);
   }, [pathname, isPublicRoute]);
 
   useEffect(() => {
@@ -140,13 +146,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false);
   }
 
-  const initials = headerInfo.fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((p) => p[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const initials =
+    headerInfo.fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((p) => p[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "U";
 
   const crumb = getBreadcrumb(pathname);
   const bgVariant = getWorkspaceBackgroundVariant(pathname);
@@ -482,7 +489,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       <div className="border-b border-stone-100 px-3 py-2">
                         <div className="text-xs font-semibold text-zinc-900">
-                          {headerInfo.fullName}
+                          {headerInfo.fullName || "Workspace User"}
                         </div>
                         <div className="text-[11px] text-zinc-500">
                           Profile {headerInfo.completion}% complete
@@ -510,9 +517,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         Settings & verification policy
                       </Link>
                       <Link
+                        href="/login"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="mt-1 block border-t border-stone-100 px-3 pt-2 pb-1 text-xs font-medium text-zinc-600 hover:text-indigo-700"
+                      >
+                        Switch workspace / Sign in
+                      </Link>
+                      <Link
+                        href="/signup"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="block px-3 pb-1 text-xs font-medium text-zinc-600 hover:text-indigo-700"
+                      >
+                        Create new profile
+                      </Link>
+                      <Link
                         href="/"
                         onClick={() => setProfileMenuOpen(false)}
-                        className="mt-1 block border-t border-stone-100 px-3 pt-2 pb-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-700"
+                        className="block px-3 pb-1.5 text-xs font-medium text-zinc-500 hover:text-indigo-700"
                       >
                         View public homepage
                       </Link>

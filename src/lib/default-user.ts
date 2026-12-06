@@ -1,20 +1,50 @@
+import { cookies } from "next/headers";
 import { prisma } from "./db";
 
-export async function getActiveUser() {
+export const SESSION_COOKIE = "fr_user_id";
+export const DEMO_USER_EMAIL = "samar.anand@vitbhopal.ac.in";
+
+const PROFILE_INCLUDE = {
+  profile: {
+    include: {
+      educations: true,
+      experiences: true,
+      projects: true,
+      skills: true,
+    },
+  },
+} as const;
+
+export async function getActiveUser(explicitUserId?: string) {
+  let sessionUserId = explicitUserId;
+  if (!sessionUserId) {
+    try {
+      const store = await cookies();
+      sessionUserId = store.get(SESSION_COOKIE)?.value || undefined;
+    } catch {
+      sessionUserId = undefined;
+    }
+  }
+
+  if (sessionUserId) {
+    const cookieUser = await prisma.user.findUnique({
+      where: { id: sessionUserId },
+      include: PROFILE_INCLUDE,
+    });
+    if (cookieUser) return cookieUser;
+  }
+
+  // Fallback for unauthenticated/API CLI access only: resolve seeded demo workspace user
   const user = await prisma.user.findFirst({
     orderBy: { createdAt: "asc" },
-    include: {
-      profile: {
-        include: {
-          educations: true,
-          experiences: true,
-          projects: true,
-          skills: true,
-        },
-      },
-    },
+    include: PROFILE_INCLUDE,
   });
   return user;
+}
+
+export function isDemoProfile(user: { email: string; profile?: { resumeFileName?: string | null } | null } | null): boolean {
+  if (!user) return false;
+  return user.email.toLowerCase() === DEMO_USER_EMAIL && !user.profile?.resumeFileName;
 }
 
 export function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {

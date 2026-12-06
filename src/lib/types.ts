@@ -35,9 +35,12 @@ export interface ParsedResumeData {
   engine: string;
   fullName: string | null;
   email: string | null;
+  phone: string | null;
   location: string | null;
+  headline: string | null;
   githubUrl: string | null;
   linkedinUrl: string | null;
+  portfolioUrl: string | null;
   bio: string | null;
   educations: Array<{
     institution: string;
@@ -62,9 +65,11 @@ export interface ParsedResumeData {
     description: string | null;
     techStack: string[];
   }>;
+  certifications: string[];
   achievements: string[];
   careerInterests: string[];
   preferredRoles: string[];
+  reviewFlags: string[];
 }
 
 export type OutreachStatus =

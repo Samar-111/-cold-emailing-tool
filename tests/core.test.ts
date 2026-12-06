@@ -163,4 +163,74 @@ Ethnus | MERN Stack Intern
     expect(disposable.syntaxValid).toBe(true);
     expect(disposable.disposable).toBe(true);
   });
+
+  it("extracts completely distinct resumes independently without cross-resume contamination", () => {
+    // Test B: Completely different person, phone, college, skills, experience, projects, certifications
+    const resumeB = `
+PRIYA NAIR
+priya.nair@iiith.ac.in | +91 98450 11223 | Hyderabad
+https://linkedin.com/in/priyanair-dev
+
+EDUCATION
+IIIT Hyderabad
+M.Tech Computer Science | 2026 | GPA: 9.2/10
+
+TECHNICAL SKILLS
+Go, Rust, Kubernetes, PostgreSQL, Kafka, Docker, AWS
+
+WORK EXPERIENCE
+Backend Engineering Intern | Razorpay | May 2025 - Aug 2025
+- Built low-latency payout reconciliation pipelines in Go and Kafka
+
+PROJECTS
+FinStream: Real-time ledger settlement engine using Rust, PostgreSQL, and Kafka
+
+CERTIFICATIONS
+AWS Certified Solutions Architect - Associate
+
+AREAS OF INTEREST
+Distributed Systems, Fintech Infrastructure
+`;
+    const parsedB = parseResumeText(resumeB);
+    expect(parsedB.fullName).toBe("Priya Nair");
+    expect(parsedB.email).toBe("priya.nair@iiith.ac.in");
+    expect(parsedB.phone).toBe("+91 98450 11223");
+    expect(parsedB.location).toBe("Hyderabad");
+    expect(parsedB.linkedinUrl).toBe("https://linkedin.com/in/priyanair-dev");
+    expect(parsedB.githubUrl).toBeNull();
+    expect(parsedB.educations[0]?.institution).toContain("IIIT Hyderabad");
+    expect(parsedB.educations[0]?.degree).toContain("M.Tech Computer Science");
+    expect(parsedB.skills.map((s) => s.name)).toEqual(
+      expect.arrayContaining(["Go", "Rust", "Kubernetes", "PostgreSQL", "Kafka"])
+    );
+    expect(parsedB.experiences[0]?.company).toBe("Razorpay");
+    expect(parsedB.projects[0]?.name).toBe("FinStream");
+    expect(parsedB.certifications).toContain("AWS Certified Solutions Architect - Associate");
+    expect(parsedB.careerInterests).toEqual(
+      expect.arrayContaining(["Distributed Systems", "Fintech Infrastructure"])
+    );
+    expect(JSON.stringify(parsedB)).not.toMatch(/Samar|VIT Bhopal|Ethnus|VibeCode|MedQueue/i);
+
+    // Test C: Resume with missing fields must return null/empty and populate reviewFlags
+    const resumeC = `
+Arjun Verma
+arjun.verma@outlook.com
+
+EDUCATION
+Pune Institute of Computer Technology
+B.E. Information Technology | 2025
+
+SKILLS
+Java, Spring Boot, MySQL
+`;
+    const parsedC = parseResumeText(resumeC);
+    expect(parsedC.fullName).toBe("Arjun Verma");
+    expect(parsedC.phone).toBeNull();
+    expect(parsedC.location).toBeNull();
+    expect(parsedC.experiences).toHaveLength(0);
+    expect(parsedC.projects).toHaveLength(0);
+    expect(parsedC.certifications).toHaveLength(0);
+    expect(parsedC.reviewFlags.length).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(parsedC)).not.toMatch(/Samar|Priya|VIT Bhopal|IIIT Hyderabad|VibeCode/i);
+  });
 });

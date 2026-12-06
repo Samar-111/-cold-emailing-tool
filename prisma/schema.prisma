@@ -28,7 +28,8 @@ model UserProfile {
   user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   fullName           String
   email              String
-  location           String       @default("India")
+  phone              String?
+  location           String       @default("")
   headline           String?
   bio                String?
   githubUrl          String?
@@ -42,6 +43,7 @@ model UserProfile {
   resumeFileName     String?
   resumeText         String?
   achievements       String       @default("[]") // JSON string array
+  certifications     String       @default("[]") // JSON string array
   onboardingComplete Boolean      @default(false)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt

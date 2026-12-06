@@ -95,13 +95,18 @@ export default function OverviewPage() {
   const [generatingId, setGeneratingId] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/overview")
-      .then((r) => r.json())
-      .then((d) => {
-        setData(d);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+    const load = () => {
+      fetch("/api/overview", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => {
+          setData(d);
+          setLoading(false);
+        })
+        .catch(() => setLoading(false));
+    };
+    load();
+    window.addEventListener("fr-profile-updated", load);
+    return () => window.removeEventListener("fr-profile-updated", load);
   }, []);
 
   function handleHeroSearch(e: React.FormEvent) {
@@ -149,7 +154,7 @@ export default function OverviewPage() {
           <StaggerItem y={10}>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-[#FAF9F7] px-3 py-1 text-[11px] font-medium text-zinc-600">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-              {data.profile.fullName} · {data.metrics.totalFounders} Indian startup founders
+              {data.profile.fullName || "Your Workspace"} · {data.metrics.totalFounders} Indian startup founders
               indexed
             </div>
           </StaggerItem>

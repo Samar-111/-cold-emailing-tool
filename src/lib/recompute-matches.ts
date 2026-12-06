@@ -23,7 +23,7 @@ export async function recomputeUserMatches(userId: string): Promise<number> {
   };
 
   const userInput = {
-    location: profile.location || "India",
+    location: profile.location || "",
     careerInterests: parseArr(profile.careerInterests),
     preferredDomains: parseArr(profile.preferredDomains),
     preferredRoles: parseArr(profile.preferredRoles),
@@ -42,11 +42,17 @@ export async function recomputeUserMatches(userId: string): Promise<number> {
     })),
   };
 
-  const founders = await prisma.founder.findMany({
-    include: { startup: true },
-  });
+  const [founders, dismissedRows] = await Promise.all([
+    prisma.founder.findMany({ include: { startup: true } }),
+    prisma.match.findMany({
+      where: { userId, dismissed: true },
+      select: { founderId: true },
+    }),
+  ]);
 
-  for (const founder of founders) {
+  const dismissedSet = new Set(dismissedRows.map((d) => d.founderId));
+
+  const rows = founders.map((founder) => {
     const startupTags = parseArr(founder.startup.tags);
     const result = computeFounderMatch(
       userInput,
@@ -68,37 +74,27 @@ export async function recomputeUserMatches(userId: string): Promise<number> {
       }
     );
 
-    await prisma.match.upsert({
-      where: { userId_founderId: { userId, founderId: founder.id } },
-      update: {
-        totalScore: result.totalScore,
-        skillScore: result.skillScore,
-        domainScore: result.domainScore,
-        experienceScore: result.experienceScore,
-        roleScore: result.roleScore,
-        locationStageScore: result.locationStageScore,
-        semanticScore: result.semanticScore,
-        primaryConnection: result.primaryConnection,
-        reasons: JSON.stringify(result.reasons),
-        overlapFacts: JSON.stringify(result.overlapFacts),
-        computedAt: new Date(),
-      },
-      create: {
-        userId,
-        founderId: founder.id,
-        totalScore: result.totalScore,
-        skillScore: result.skillScore,
-        domainScore: result.domainScore,
-        experienceScore: result.experienceScore,
-        roleScore: result.roleScore,
-        locationStageScore: result.locationStageScore,
-        semanticScore: result.semanticScore,
-        primaryConnection: result.primaryConnection,
-        reasons: JSON.stringify(result.reasons),
-        overlapFacts: JSON.stringify(result.overlapFacts),
-      },
-    });
-  }
+    return {
+      userId,
+      founderId: founder.id,
+      totalScore: result.totalScore,
+      skillScore: result.skillScore,
+      domainScore: result.domainScore,
+      experienceScore: result.experienceScore,
+      roleScore: result.roleScore,
+      locationStageScore: result.locationStageScore,
+      semanticScore: result.semanticScore,
+      primaryConnection: result.primaryConnection,
+      reasons: JSON.stringify(result.reasons),
+      overlapFacts: JSON.stringify(result.overlapFacts),
+      dismissed: dismissedSet.has(founder.id),
+    };
+  });
+
+  await prisma.$transaction([
+    prisma.match.deleteMany({ where: { userId } }),
+    prisma.match.createMany({ data: rows }),
+  ]);
 
   return founders.length;
 }

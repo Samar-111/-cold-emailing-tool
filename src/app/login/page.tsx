@@ -10,7 +10,7 @@ import { EASE_EDITORIAL, MotionButton } from "@/components/motion";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("samar.anand@vitbhopal.ac.in");
+  const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
