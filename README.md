@@ -8,6 +8,13 @@ FounderReach AI is an open-source, safety-first AI cold-outreach platform for di
 
 ---
 
+**SCREENSHOTS
+<img width="1917" height="967" alt="Screenshot 2026-12-09 192538" src="https://github.com/user-attachments/assets/1f39909a-0b48-4222-9d24-5baf7ace539a" />
+<img width="1917" height="966" alt="Screenshot 2026-12-09 192657" src="https://github.com/user-attachments/assets/c16b2762-30b3-429a-9c6c-ffaa5318c4f1" />
+<img width="1917" height="970" alt="Screenshot 2026-12-09 192721" src="https://github.com/user-attachments/assets/88ff1ef7-9ef7-4754-a4d4-be78d424b668" />
+
+---
+
 ## Core Features
 
 - **Public Homepage (`/`), Sign In (`/login`), & Onboarding (`/signup`)**: Editorial landing experience with interactive product previews, animated ambient backgrounds, local workspace login, and quick access to the pre-seeded demo profile (**Samar Anand**).
